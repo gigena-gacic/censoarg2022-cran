@@ -1,0 +1,231 @@
+{
+  "na_color": "#d9d9d9",
+  "capas": [
+    {
+      "id": "departamentos",
+      "titulo": "Departamentos",
+      "grupo": "Divisiones",
+      "archivo": "datos/departamentos.json",
+      "carga": "auto",
+      "tam_mb": 1.2,
+      "nota": "",
+      "geometria": "poligonos",
+      "escala": "Departamentos",
+      "indicadores": [
+        {
+          "abs": "POB_TOT",
+          "id": "pob_tot",
+          "titulo": "Población Total"
+        },
+        {
+          "abs": "POB_MAS",
+          "id": "pob_mas",
+          "titulo": "Población Masculina"
+        },
+        {
+          "abs": "POB_FEM",
+          "id": "pob_fem",
+          "titulo": "Población Femenina"
+        },
+        {
+          "abs": "POB_COBSAL",
+          "rel": "PROP_COBSAL",
+          "id": "cob_sal",
+          "titulo": "Cobertura de Salud",
+          "color": "#1a9850"
+        },
+        {
+          "abs": "VIV_TOT",
+          "id": "viv_tot",
+          "titulo": "Viviendas Totales"
+        },
+        {
+          "abs": "HOG_TOT",
+          "id": "hog_tot",
+          "titulo": "Hogares Totales"
+        },
+        {
+          "abs": "HOG_PROPIETARIO",
+          "rel": "PROP_PROPIETARIO",
+          "id": "propietario",
+          "titulo": "Hogares Propietarios",
+          "color": "#1a9850"
+        },
+        {
+          "abs": "HOG_AGUA_RED",
+          "rel": "PROP_AGUA_RED",
+          "id": "agua_red",
+          "titulo": "Agua de Red",
+          "color": "#2c7fb8"
+        },
+        {
+          "abs": "HOG_CLOACA",
+          "rel": "PROP_CLOACA",
+          "id": "cloaca",
+          "titulo": "Cloacas",
+          "color": "#2c7fb8"
+        },
+        {
+          "abs": "HOG_INTERNET",
+          "rel": "PROP_INTERNET",
+          "id": "internet",
+          "titulo": "Internet",
+          "color": "#6a2c91"
+        },
+        {
+          "abs": "HOG_COMPU",
+          "rel": "PROP_COMPU",
+          "id": "compu",
+          "titulo": "Computadora",
+          "color": "#6a2c91"
+        },
+        {
+          "abs": "HOG_NBI",
+          "rel": "PROP_NBI",
+          "id": "nbi",
+          "titulo": "NBI",
+          "color": "#d73027"
+        },
+        {
+          "abs": "HOG_IPMH1",
+          "id": "ipmh1",
+          "titulo": "IPMH: Calidad Constructiva"
+        },
+        {
+          "abs": "HOG_IPMH2",
+          "id": "ipmh2",
+          "titulo": "IPMH: Hacinamiento"
+        },
+        {
+          "abs": "HOG_IPMH3",
+          "id": "ipmh3",
+          "titulo": "IPMH: Sin Inodoro"
+        },
+        {
+          "abs": "HOG_IPMH4",
+          "id": "ipmh4",
+          "titulo": "IPMH: Dependencia Escolar"
+        },
+        {
+          "rel": "PROP_IPMH_DEP",
+          "id": "ipmh_sev",
+          "titulo": "Privación Severa (IPMH)",
+          "color": "#d73027"
+        }
+      ]
+    },
+    {
+      "id": "radios",
+      "titulo": "Radios Censales",
+      "grupo": "Censales",
+      "archivo": "datos/radios.json",
+      "carga": "demanda",
+      "tam_mb": 88.2,
+      "nota": "66k+ polígonos. Puede demorar unos segundos.",
+      "geometria": "poligonos",
+      "escala": "Radios Censales",
+      "indicadores": [
+        {
+          "abs": "POB_TOT",
+          "id": "pob_tot",
+          "titulo": "Población Total"
+        },
+        {
+          "abs": "POB_MAS",
+          "id": "pob_mas",
+          "titulo": "Población Masculina"
+        },
+        {
+          "abs": "POB_FEM",
+          "id": "pob_fem",
+          "titulo": "Población Femenina"
+        },
+        {
+          "abs": "POB_COBSAL",
+          "rel": "PROP_COBSAL",
+          "id": "cob_sal",
+          "titulo": "Cobertura de Salud",
+          "color": "#1a9850"
+        },
+        {
+          "abs": "VIV_TOT",
+          "id": "viv_tot",
+          "titulo": "Viviendas Totales"
+        },
+        {
+          "abs": "HOG_TOT",
+          "id": "hog_tot",
+          "titulo": "Hogares Totales"
+        },
+        {
+          "abs": "HOG_PROPIETARIO",
+          "rel": "PROP_PROPIETARIO",
+          "id": "propietario",
+          "titulo": "Hogares Propietarios",
+          "color": "#1a9850"
+        },
+        {
+          "abs": "HOG_AGUA_RED",
+          "rel": "PROP_AGUA_RED",
+          "id": "agua_red",
+          "titulo": "Agua de Red",
+          "color": "#2c7fb8"
+        },
+        {
+          "abs": "HOG_CLOACA",
+          "rel": "PROP_CLOACA",
+          "id": "cloaca",
+          "titulo": "Cloacas",
+          "color": "#2c7fb8"
+        },
+        {
+          "abs": "HOG_INTERNET",
+          "rel": "PROP_INTERNET",
+          "id": "internet",
+          "titulo": "Internet",
+          "color": "#6a2c91"
+        },
+        {
+          "abs": "HOG_COMPU",
+          "rel": "PROP_COMPU",
+          "id": "compu",
+          "titulo": "Computadora",
+          "color": "#6a2c91"
+        },
+        {
+          "abs": "HOG_NBI",
+          "rel": "PROP_NBI",
+          "id": "nbi",
+          "titulo": "NBI",
+          "color": "#d73027"
+        },
+        {
+          "abs": "HOG_IPMH1",
+          "id": "ipmh1",
+          "titulo": "IPMH: Calidad Constructiva"
+        },
+        {
+          "abs": "HOG_IPMH2",
+          "id": "ipmh2",
+          "titulo": "IPMH: Hacinamiento"
+        },
+        {
+          "abs": "HOG_IPMH3",
+          "id": "ipmh3",
+          "titulo": "IPMH: Sin Inodoro"
+        },
+        {
+          "abs": "HOG_IPMH4",
+          "id": "ipmh4",
+          "titulo": "IPMH: Dependencia Escolar"
+        },
+        {
+          "rel": "PROP_IPMH_DEP",
+          "id": "ipmh_sev",
+          "titulo": "Privación Severa (IPMH)",
+          "color": "#d73027"
+        }
+      ]
+    }
+  ]
+}

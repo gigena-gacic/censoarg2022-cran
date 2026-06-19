@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Censo Nacional 2022 — Visor Estático</title>
+<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="https://unpkg.com/simple-statistics@7.8.3/dist/simple-statistics.min.js"></script>
+<script src="https://unpkg.com/@turf/turf@6.5.0/turf.min.js"></script>
+<style>
+  html, body { margin: 0; height: 100%; font-family: system-ui, sans-serif; }
+  #map { position: absolute; inset: 0; }
+  .panel {
+    position: absolute; top: 12px; left: 12px; z-index: 1; background: #fff;
+    padding: 12px 14px; border-radius: 8px; box-shadow: 0 1px 6px rgba(0,0,0,.3);
+    font-size: 13px; width: 255px; max-height: calc(100% - 48px); overflow-y: auto;
+  }
+  .panel h1 { font-size: 14px; margin: 0 0 8px; }
+  .grupo { margin: 8px 0 2px; font-weight: 600; }
+  .anios { display: flex; flex-wrap: wrap; gap: 4px; margin: 3px 0; }
+  .chip {
+    border: 1px solid #bbb; border-radius: 12px; padding: 2px 9px; cursor: pointer;
+    background: #f5f5f5; font-size: 12px; user-select: none;
+  }
+  .chip:hover { background: #e8e8e8; }
+  .chip.on { background: #1a73e8; color: #fff; border-color: #1a73e8; }
+  .chip .mb { opacity: .65; font-size: 10px; }
+  .leg { display: flex; align-items: center; gap: 6px; margin: 3px 0; }
+  .sw { width: 14px; height: 14px; border-radius: 3px; border: 1px solid #0002; flex: none; }
+  select { font-size: 12px; padding: 2px 4px; max-width: 100%; }
+  #tip {
+    position: absolute; z-index: 2; background: #000c; color: #fff; padding: 6px 9px;
+    border-radius: 5px; font-size: 12px; pointer-events: none; display: none; max-width: 270px;
+  }
+  .muted { color: #666; font-size: 11px; }
+  #estado { font-size: 12px; color: #1a73e8; min-height: 15px; margin-top: 6px; }
+  hr { border: 0; border-top: 1px solid #eee; margin: 8px 0; }
+  @media print {
+    #map, .panel, #tip { display: none !important; }
+    #panel-resumen { display: block !important; position: static !important; width: 100% !important; box-shadow: none !important; margin: 0; padding: 0; max-height: none !important; }
+    .btn-print, .btn-close { display: none !important; }
+  }
+  #panel-resumen {
+    position: absolute; top: 12px; right: 12px; z-index: 1; background: #fff;
+    padding: 14px 16px; border-radius: 8px; box-shadow: 0 1px 6px rgba(0,0,0,.3);
+    font-size: 13px; width: 300px; max-height: calc(100% - 48px); overflow-y: auto;
+    display: none;
+  }
+  #panel-resumen h2 { font-size: 16px; margin: 0 0 8px; color: #333; }
+  .table-resumen { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
+  .table-resumen th, .table-resumen td { text-align: left; padding: 5px 2px; border-bottom: 1px solid #eee; font-size: 12px; }
+  .table-resumen td { text-align: right; font-weight: 600; color: #111; }
+  .btn-print {
+    background: #1a73e8; color: #fff; border: none; padding: 8px 12px; border-radius: 4px;
+    cursor: pointer; width: 100%; font-weight: bold; margin-top: 8px;
+  }
+  .btn-print:hover { background: #1557b0; }
+  .btn-close {
+    float: right; cursor: pointer; color: #666; font-size: 18px; font-weight: bold; border: none; background: none; margin-top: -4px; padding: 0;
+  }
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div id="tip"></div>
+<div class="panel">
+  <h1>Censo Nacional 2022</h1>
+  <div id="capas"></div>
+  <hr>
+  <div class="grupo">Indicador Sociodemográfico</div>
+  <select id="indicador" style="width: 100%; margin-top: 4px;"></select>
+  <div style="margin-top: 8px; font-size: 12px; display: flex; gap: 10px;">
+    <label style="cursor:pointer"><input type="radio" name="modo" value="rel" checked> % Relativo</label>
+    <label style="cursor:pointer"><input type="radio" name="modo" value="abs"> Absoluto</label>
+  </div>
+  
+  <div class="grupo" style="margin-top: 12px;">Clasificación Cartográfica</div>
+  <select id="clasificacion" style="width: 100%; margin-top: 4px;">
+    <option value="jenks" selected>Natural Breaks - Jenks (5 Clases)</option>
+    <option value="cuantiles">Cuantiles (5 Clases)</option>
+    <option value="continuo">Continuo (Suave)</option>
+  </select>
+
+  <div class="grupo" style="margin-top: 12px;">Buscador de Jurisdicción</div>
+  <input type="text" id="buscador-dpto" list="dptos-list" placeholder="Todo el país (escribí para buscar)" style="width: 100%; box-sizing: border-box; margin-top: 4px; padding: 4px 6px; font-size: 12px; border: 1px solid #ccc; border-radius: 4px;">
+  <datalist id="dptos-list"></datalist>
+
+  <div class="grupo" style="margin-top: 12px;">Hotspot (Cruce Bivariable)</div>
+  <div style="font-size:12px; margin-top:4px;">
+    <select id="hotspot-var" style="width: 100%; margin-bottom: 4px;">
+      <option value="">Ninguno</option>
+    </select>
+    <div style="display:flex; align-items:center; gap:6px;">
+      <select id="hotspot-op" style="width: 40px;"><option value=">">&gt;</option><option value="<">&lt;</option></select>
+      <input type="number" id="hotspot-val" style="width: calc(100% - 46px);" placeholder="Valor umbral">
+    </div>
+  </div>
+
+  <div id="leyenda" style="margin-top:8px"></div>
+  <div id="estado"></div>
+  <div id="meta" class="muted"></div>
+  <div id="nota" class="muted"></div>
+  <hr>
+  <div class="muted">Desarrollado en Maplibre GL JS.<br>Cálculo de quintiles en GPU (percentil 5 al 95).<br>Gris claro = sin dato o NA.</div>
+</div>
+
+<div id="panel-resumen">
+  <button class="btn-close" onclick="$('panel-resumen').style.display='none'">×</button>
+  <h2 id="resumen-titulo">Ficha Resumen</h2>
+  <div id="resumen-extra" class="muted" style="margin-bottom:8px;"></div>
+  <table class="table-resumen">
+    <tbody id="resumen-body"></tbody>
+  </table>
+  <button class="btn-print" onclick="window.print()">Imprimir / Exportar PDF</button>
+</div>
+
+<script>
+const map = new maplibregl.Map({
+  container: "map",
+  style: {
+    version: 8,
+    sources: {
+      osm: {
+        type: "raster",
+        tiles: ["https://a.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png"],
+        tileSize: 256,
+        attribution: "© OpenStreetMap, © CARTO",
+      },
+    },
+    layers: [{ id: "bg", type: "raster", source: "osm" }],
+  },
+  center: [-63.5, -38],
+  zoom: 4,
+});
+
+let manifest, capaActiva = null, indicadorId = null;
+const cache = {};   // id de capa -> geojson ya bajado
+
+const $ = (id) => document.getElementById(id);
+
+async function init() {
+  manifest = await (await fetch("datos/manifest.json")).json();
+
+  const cont = $("capas");
+  const grupos = {};
+  manifest.capas.forEach((c) => (grupos[c.grupo] = grupos[c.grupo] || []).push(c));
+  for (const [grupo, capas] of Object.entries(grupos)) {
+    const t = document.createElement("div"); t.className = "grupo"; t.textContent = grupo;
+    const fila = document.createElement("div"); fila.className = "anios";
+    capas.forEach((c) => {
+      const ch = document.createElement("span");
+      ch.className = "chip"; ch.id = "chip_" + c.id;
+      ch.innerHTML = c.titulo + (c.carga === "demanda" ? ` <span class="mb">${c.tam_mb}MB</span>` : "");
+      ch.title = `${c.titulo} — ${c.escala}`;
+      ch.onclick = () => activar(c);
+      fila.appendChild(ch);
+    });
+    cont.appendChild(t); cont.appendChild(fila);
+  }
+
+  $("indicador").onchange = () => { indicadorId = $("indicador").value; updateModos(); pintar(); };
+  $("clasificacion").onchange = pintar;
+  document.querySelectorAll('input[name="modo"]').forEach(r => r.onchange = pintar);
+
+  $("buscador-dpto").onchange = () => { applyFilters(); flyToDpto(); };
+  $("hotspot-var").onchange = applyFilters;
+  $("hotspot-op").onchange = applyFilters;
+  $("hotspot-val").oninput = applyFilters;
+
+  // Pre-cargar departamentos para el buscador
+  const deptoMeta = manifest.capas.find(c => c.id === "departamentos");
+  window.dptoIdMap = {};
+  if (deptoMeta) {
+    fetch(deptoMeta.archivo).then(r => r.json()).then(gj => {
+      cache["departamentos"] = gj;
+      const opts = gj.features.map(f => ({ id: f.properties.id_dpto, nom: f.properties.nom, prov: f.properties.extra })).filter(x => x.id);
+      const unique = {}; opts.forEach(o => unique[o.id] = o);
+      const sorted = Object.values(unique).sort((a,b) => a.nom.localeCompare(b.nom));
+      const dl = $("dptos-list");
+      sorted.forEach(o => {
+        const text = `${o.nom} (${o.prov.replace('Provincia: ','').trim()})`;
+        window.dptoIdMap[text] = o.id;
+        const op = document.createElement("option");
+        op.value = text;
+        dl.appendChild(op);
+      });
+    });
+  }
+
+  await map.once("load");
+  const inicial = manifest.capas.find((c) => c.carga === "auto");
+  if (inicial) activar(inicial);
+}
+
+async function activar(capa) {
+  document.querySelectorAll(".chip").forEach((c) => c.classList.remove("on"));
+  $("chip_" + capa.id).classList.add("on");
+  capaActiva = capa;
+  $("estado").textContent = `Cargando ${capa.titulo}${capa.carga === "demanda" ? ` (${capa.tam_mb} MB)…` : "…"}`;
+  $("nota").textContent = capa.nota || "";
+
+  try {
+    if (!cache[capa.id]) cache[capa.id] = await (await fetch(capa.archivo)).json();
+  } catch (e) {
+    $("estado").textContent = "Error cargando la capa: " + e;
+    return;
+  }
+  if (capaActiva.id !== capa.id) return;   // el usuario cambio mientras bajaba
+
+  // selector de indicadores de ESTA capa
+  const sel = $("indicador");
+  const hs = $("hotspot-var");
+  sel.innerHTML = "";
+  hs.innerHTML = '<option value="">Ninguno</option>';
+  capa.indicadores.forEach((ind) => {
+    const op = document.createElement("option");
+    op.value = ind.id; op.textContent = ind.titulo; sel.appendChild(op);
+    
+    if (ind.abs) { const o = document.createElement("option"); o.value = ind.abs; o.textContent = ind.titulo + " (Abs)"; hs.appendChild(o); }
+    if (ind.rel) { const o = document.createElement("option"); o.value = ind.rel; o.textContent = ind.titulo + " (%)"; hs.appendChild(o); }
+  });
+  if (![...sel.options].some((o) => o.value === indicadorId)) {
+      indicadorId = capa.indicadores[0].id;
+  }
+  sel.value = indicadorId;
+  updateModos();
+
+  const gj = cache[capa.id];
+  if (map.getSource("capa")) {
+    ["capa-fill", "capa-line"].forEach((l) => map.getLayer(l) && map.removeLayer(l));
+    map.removeSource("capa");
+  }
+  map.addSource("capa", { type: "geojson", data: gj });
+  
+  map.addLayer({ id: "capa-fill", type: "fill", source: "capa",
+    paint: { "fill-color": manifest.na_color, "fill-opacity": 0.8 } });
+  map.addLayer({ id: "capa-line", type: "line", source: "capa",
+    paint: { "line-color": "#ffffff", "line-width": 0.5, "line-opacity": 0.5 } });
+
+  $("estado").textContent = "";
+  $("meta").textContent = `${gj.features.length.toLocaleString()} unidades espaciales`;
+  pintar();
+}
+
+function updateModos() {
+  if (!capaActiva) return;
+  const ind = capaActiva.indicadores.find((i) => i.id === indicadorId) || capaActiva.indicadores[0];
+  const relRadio = document.querySelector('input[value="rel"]');
+  const absRadio = document.querySelector('input[value="abs"]');
+  
+  relRadio.disabled = !ind.rel;
+  absRadio.disabled = !ind.abs;
+  
+  const currentMode = document.querySelector('input[name="modo"]:checked').value;
+  if (currentMode === "rel" && !ind.rel) absRadio.checked = true;
+  if (currentMode === "abs" && !ind.abs) relRadio.checked = true;
+}
+
+function getColId(ind) {
+  const mode = document.querySelector('input[name="modo"]:checked').value;
+  if (mode === "rel" && ind.rel) return ind.rel;
+  if (mode === "abs" && ind.abs) return ind.abs;
+  return ind.rel || ind.abs;
+}
+
+function indicadorActual() {
+  return capaActiva.indicadores.find((i) => i.id === indicadorId) || capaActiva.indicadores[0];
+}
+
+// rampa blanco -> color base entre p5 y p95 de la capa o bucket breaks
+function colorPct(ind, leg) {
+  const colId = getColId(ind);
+  const base = ind.color || "#1a73e8";
+  const clasif = $("clasificacion").value;
+  
+  const rawVals = cache[capaActiva.id].features
+    .map((f) => f.properties[colId])
+    .filter((v) => typeof v === "number" && isFinite(v));
+    
+  if (rawVals.length === 0) return manifest.na_color;
+  
+  const vals = rawVals.sort((a, b) => a - b);
+  const isRel = colId.startsWith("PROP_");
+  const fmt = (v) => isRel ? v.toFixed(1) + "%" : Math.round(v).toLocaleString("es-AR");
+
+  if (clasif === "continuo") {
+      let lo = vals[Math.floor(vals.length * 0.05)] ?? 0;
+      let hi = vals[Math.floor(vals.length * 0.95)] ?? 100;
+      if (hi - lo < 1) { lo = Math.max(0, lo - 1); hi = lo + 2; }
+      const mid = (lo + hi) / 2;
+      
+      leg.innerHTML = `<div class="leg"><span class="sw" style="background:#f7f7f7"></span>≤ ${fmt(lo)}</div>
+        <div class="leg"><span class="sw" style="background:${mezclar(base, 0.5)}"></span>${fmt(mid)}</div>
+        <div class="leg"><span class="sw" style="background:${base}"></span>≥ ${fmt(hi)}</div>
+        <div class="leg"><span class="sw" style="background:${manifest.na_color}"></span><span class="muted">sin dato</span></div>`;
+        
+      return ["case",
+        ["==", ["typeof", ["get", colId]], "number"],
+        ["interpolate", ["linear"], ["get", colId],
+          lo, "#f7f7f7", mid, mezclar(base, 0.5), hi, base],
+        manifest.na_color];
+  } else {
+      // Cuantiles o Jenks
+      const nClases = 5;
+      let cortes = [];
+      
+      if (clasif === "cuantiles") {
+          cortes = [0.2, 0.4, 0.6, 0.8, 1.0].map(p => ss.quantileSorted(vals, p));
+      } else if (clasif === "jenks") {
+          const uniqueVals = Array.from(new Set(vals));
+          if (uniqueVals.length <= nClases) {
+              cortes = uniqueVals;
+          } else {
+              const clusters = ss.ckmeans(vals, nClases);
+              cortes = clusters.map(c => c[c.length - 1]);
+          }
+      }
+      
+      cortes = Array.from(new Set(cortes)).sort((a,b) => a-b);
+      
+      const colores = cortes.map((_, i) => {
+          if (cortes.length === 1) return base;
+          const t = i / (cortes.length - 1);
+          return mezclar(base, 0.9 - (0.9 * t));
+      });
+      
+      let expr = ["step", ["get", colId]];
+      let html = "";
+      let prevVal = vals[0];
+      
+      for (let i = 0; i < cortes.length; i++) {
+          if (i === 0) {
+              expr.push(colores[i]);
+          } else {
+              expr.push(cortes[i-1]);
+              expr.push(colores[i]);
+          }
+          html += `<div class="leg"><span class="sw" style="background:${colores[i]}"></span>${fmt(prevVal)} a ${fmt(cortes[i])}</div>`;
+          prevVal = cortes[i];
+      }
+      html += `<div class="leg"><span class="sw" style="background:${manifest.na_color}"></span><span class="muted">sin dato</span></div>`;
+      leg.innerHTML = html;
+      
+      return ["case",
+        ["==", ["typeof", ["get", colId]], "number"],
+        expr,
+        manifest.na_color];
+  }
+}
+
+function mezclar(hex, t) { // hex hacia blanco con factor (1-t)
+  const n = parseInt(hex.slice(1), 16);
+  const mix = (v) => Math.round(255 + (v - 255) * t);
+  return "#" + [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => mix(v).toString(16).padStart(2, "0")).join("");
+}
+
+function pintar() {
+  if (!capaActiva) return;
+  const ind = indicadorActual();
+  const leg = $("leyenda"); leg.innerHTML = "";
+  const expr = colorPct(ind, leg);
+  map.setPaintProperty("capa-fill", "fill-color", expr);
+  applyFilters();
+}
+
+function applyFilters() {
+  if (!capaActiva) return;
+  const inputVal = $("buscador-dpto").value;
+  const dptoId = window.dptoIdMap[inputVal] || "";
+  const hsVar = $("hotspot-var").value;
+  const hsOp = $("hotspot-op").value;
+  const hsVal = parseFloat($("hotspot-val").value);
+
+  let opExpr = ["all"];
+  
+  if (dptoId) {
+      opExpr.push(["==", ["get", "id_dpto"], dptoId]);
+  }
+  
+  if (hsVar && !isNaN(hsVal)) {
+      opExpr.push([hsOp, ["get", hsVar], hsVal]);
+  }
+
+  if (opExpr.length === 1) {
+      map.setPaintProperty("capa-fill", "fill-opacity", 0.8);
+      map.setPaintProperty("capa-line", "line-opacity", 0.5);
+  } else {
+      map.setPaintProperty("capa-fill", "fill-opacity", ["case", opExpr, 0.9, 0.05]);
+      map.setPaintProperty("capa-line", "line-opacity", ["case", opExpr, 0.8, 0.02]);
+  }
+}
+
+function flyToDpto() {
+  const inputVal = $("buscador-dpto").value;
+  const dptoId = window.dptoIdMap[inputVal] || "";
+  if (!dptoId || !cache["departamentos"]) return;
+  const feature = cache["departamentos"].features.find(f => f.properties.id_dpto === dptoId);
+  if (feature) {
+      const bbox = turf.bbox(feature);
+      map.fitBounds(bbox, { padding: 40, duration: 1500 });
+  }
+}
+
+// ---------- tooltip ----------
+const tip = $("tip");
+function muestra(e) {
+  const p = e.features[0].properties;
+  const ind = indicadorActual();
+  const colId = getColId(ind);
+  const val = p[colId];
+  const fmt = (n) => (typeof n === "number" ? n.toLocaleString("es-AR") : n);
+  const isRel = colId.startsWith("PROP_");
+  
+  let html = `<b>${p.nom ?? "—"}</b><br>`;
+  if (p.extra) html += `<span class="muted" style="color:#ccc">${p.extra}</span><br>`;
+  html += `<hr style="margin:4px 0;border-color:#555">`;
+  html += `<b>${ind.titulo} ${isRel ? "(%)" : "(Abs)"}:</b> ${val != null ? fmt(val) + (isRel ? "%" : "") : "sin dato"}<br>`;
+  
+  if (ind.id !== "pob_tot" && p.POB_TOT != null) {
+      html += `Población total: ${fmt(p.POB_TOT)}`;
+  }
+
+  tip.style.display = "block";
+  tip.style.left = Math.min(e.point.x + 12, innerWidth - 290) + "px";
+  tip.style.top = e.point.y + 12 + "px";
+  tip.innerHTML = html;
+}
+map.on("mousemove", "capa-fill", muestra);
+map.on("mouseleave", "capa-fill", () => (tip.style.display = "none"));
+
+// Ficha Resumen Click
+map.on("click", "capa-fill", (e) => {
+  const p = e.features[0].properties;
+  $("panel-resumen").style.display = "block";
+  $("resumen-titulo").textContent = p.nom ?? "Unidad Censal";
+  $("resumen-extra").textContent = p.extra ?? "";
+  
+  const tbody = $("resumen-body");
+  tbody.innerHTML = "";
+  capaActiva.indicadores.forEach(ind => {
+      const valAbs = ind.abs ? p[ind.abs] : null;
+      const valRel = ind.rel ? p[ind.rel] : null;
+      if (valAbs == null && valRel == null) return;
+      
+      const tr = document.createElement("tr");
+      const fmt = (n, isRel) => (typeof n === "number" ? (isRel ? n.toFixed(1)+"%" : n.toLocaleString("es-AR")) : "—");
+      
+      let valHtml = "";
+      if (valAbs != null) valHtml += fmt(valAbs, false);
+      if (valRel != null) {
+          if (valAbs != null) valHtml += " <span class='muted' style='color:#bbb'>|</span> ";
+          valHtml += fmt(valRel, true);
+      }
+      
+      tr.innerHTML = `<th>${ind.titulo}</th><td>${valHtml}</td>`;
+      tbody.appendChild(tr);
+  });
+});
+map.on("mouseenter", "capa-fill", () => map.getCanvas().style.cursor = 'pointer');
+map.on("mouseleave", "capa-fill", () => map.getCanvas().style.cursor = '');
+
+init();
+</script>
+</body>
+</html>

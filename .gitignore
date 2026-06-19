@@ -1,0 +1,62 @@
+# Entornos Virtuales y Caches de Python
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.ipynb_checkpoints/
+.pytest_cache/
+.mypy_cache/
+
+# Archivos pesados de datos y cartografía (Carpetas principales)
+01_raw/
+02_processed/
+03_geospatial/
+
+# Formatos de datos y bases de datos comunes
+*.zip
+*.parquet
+*.gpkg
+*.csv
+*.sqlite
+*.db
+*.xlsx
+*.xls
+*.rds
+*.RData
+
+# Archivos geoespaciales individuales y temporales
+*.shp
+*.dbf
+*.shx
+*.prj
+*.qpj
+*.cpg
+*.geojson
+*.geojsonl
+*.jsonl
+*.tif
+*.tiff
+*.kml
+*.kmz
+
+# Archivos estáticos del visor (Se excluyen todos excepto el manifest.json)
+visor/datos/*
+!visor/datos/manifest.json
+
+# Archivos de prueba y temporales pesados
+test.html
+extraer_redatam_source.txt
+list_vars_output.txt
+
+# Entorno de R e IDEs
+.Rhistory
+.Rproj.user/
+.streamlit/
+.vscode/
+.idea/
+
+# Sistema Operativo
+Thumbs.db
+desktop.ini
+

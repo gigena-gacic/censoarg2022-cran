@@ -1,10 +1,12 @@
 import os
-import shutil
 import zipfile
+from pathlib import Path
 
 def main():
-    workspace = r"c:\Users\jmeco\Dev\censoarg2022-cran"
-    shapes_dir = r"C:\Users\jmeco\Dev\SHAPES"
+    workspace = str(Path(__file__).resolve().parent.parent)
+    # Carpeta externa con los .zip de shapefiles del INDEC/IGN.
+    # Configurable vía la variable de entorno SHAPES_DIR (ver .env.example).
+    shapes_dir = os.environ.get("SHAPES_DIR", os.path.join(workspace, "01_raw", "shapes_src"))
     
     # Define directories
     dirs = {

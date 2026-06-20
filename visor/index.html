@@ -214,6 +214,7 @@ async function init() {
       $("lbl-ind-x").textContent = "Eje X (Color Base)";
       $("container-ind-y").style.display = "block";
       $("container-hotspot").style.display = "none";
+      $("container-log").style.display = "none"; // Log1p no aplica en bivariado
       if ($("indicador").value === $("indicador-y").value && $("indicador-y").options.length > 1) {
           $("indicador-y").selectedIndex = 1;
       }
@@ -369,6 +370,10 @@ function getColId(ind) {
   return ind.rel || ind.abs;
 }
 
+function esRelativo(colId) {
+  return colId.startsWith("PROP_") || colId.startsWith("TASA_");
+}
+
 function indicadorActual() {
   return capaActiva.indicadores.find((i) => i.id === indicadorId) || capaActiva.indicadores[0];
 }
@@ -386,16 +391,33 @@ function calcularSesgo(vals) {
   return std === 0 ? 0 : 3 * (mean - median) / std;
 }
 
+// Valor crítico de t (dos colas, 95%) aproximado por grados de libertad.
+function tCrit95(df) {
+  if (df < 1) return Infinity;
+  const tabla = { 1: 12.71, 2: 4.30, 3: 3.18, 4: 2.78, 5: 2.57, 6: 2.45,
+                  7: 2.36, 8: 2.31, 9: 2.26, 10: 2.23, 15: 2.13, 20: 2.09,
+                  30: 2.04, 60: 2.00 };
+  if (tabla[df]) return tabla[df];
+  if (df > 60) return 1.96;
+  // interpolar contra el umbral conocido más cercano por abajo
+  const keys = Object.keys(tabla).map(Number).sort((a, b) => a - b);
+  let prev = 1;
+  for (const k of keys) { if (k <= df) prev = k; }
+  return tabla[prev];
+}
+
 function isSignificant(r, n) {
-  if (n <= 2 || Math.abs(r) === 1) return true;
-  const t = r * Math.sqrt((n - 2) / (1 - r * r));
-  return Math.abs(t) >= 1.96; // Approx p < 0.05
+  if (n < 4 || !isFinite(r) || Math.abs(r) >= 1) return false; // datos insuficientes
+  const t = Math.abs(r) * Math.sqrt((n - 2) / (1 - r * r));
+  return t >= tCrit95(n - 2); // p < 0.05 (t de Student)
 }
 
 function procesarDistribucion(rawVals, forceLog) {
   const sesgo = calcularSesgo(rawVals);
-  const isSkewed = sesgo > 1.2 || forceLog;
-  
+  // Log1p solo es válido sobre valores no negativos.
+  const hayNegativos = rawVals.some((v) => v < 0);
+  const isSkewed = (sesgo > 1.2 || forceLog) && !hayNegativos;
+
   if (isSkewed) {
       $("container-log").style.display = "flex";
       const useLog = $("chk-log").checked;
@@ -487,7 +509,7 @@ function colorPct(ind, leg) {
   if (rawVals.length === 0) return manifest.na_color;
   
   const { vals, useLog } = procesarDistribucion(rawVals);
-  const isRel = colId.startsWith("PROP_");
+  const isRel = esRelativo(colId);
   const fmt = (v) => {
       const realVal = useLog ? Math.expm1(v) : v;
       return isRel ? realVal.toFixed(1) + "%" : Math.round(realVal).toLocaleString("es-AR");
@@ -496,8 +518,8 @@ function colorPct(ind, leg) {
   const sortedVals = [...vals].sort((a, b) => a - b);
 
   if (clasif === "continuo") {
-      let lo = vals[Math.floor(vals.length * 0.05)] ?? 0;
-      let hi = vals[Math.floor(vals.length * 0.95)] ?? 100;
+      let lo = sortedVals[Math.floor(sortedVals.length * 0.05)] ?? 0;
+      let hi = sortedVals[Math.floor(sortedVals.length * 0.95)] ?? 100;
       if (hi - lo < 1) { lo = Math.max(0, lo - 1); hi = lo + 2; }
       const mid = (lo + hi) / 2;
       
@@ -598,7 +620,7 @@ function updateDashboard() {
   const modo = $("modo-analisis").value;
   const indX = indicadorActual();
   const colX = getColId(indX);
-  const isRelX = colX.startsWith("PROP_") || colX.startsWith("TASA_");
+  const isRelX = esRelativo(colX);
   const fmtX = (n) => (typeof n === "number" ? (isRelX ? n.toFixed(1) + "%" : Math.round(n).toLocaleString("es-AR")) : "—");
 
   const features = map.queryRenderedFeatures({ layers: ["capa-fill"] });
@@ -800,7 +822,7 @@ function applyFilters() {
           .map((f) => f.properties[hsVar])
           .filter((v) => typeof v === "number");
       if (vals.length > 0) {
-          const maxVal = Math.max(...vals);
+          const maxVal = vals.reduce((a, b) => Math.max(a, b), -Infinity);
           map.setLayoutProperty("capa-bubble", "visibility", "visible");
           map.setPaintProperty("capa-bubble", "circle-radius", [
               "interpolate", ["linear"], ["get", hsVar],
@@ -833,7 +855,7 @@ function muestra(e) {
   const colId = getColId(ind);
   const val = p[colId];
   const fmt = (n) => (typeof n === "number" ? n.toLocaleString("es-AR") : n);
-  const isRel = colId.startsWith("PROP_");
+  const isRel = esRelativo(colId);
   
   const tipTitle = (insightsData && insightsData[ind.id] && insightsData[ind.id].titulo) ? insightsData[ind.id].titulo : ind.titulo;
   
@@ -845,7 +867,7 @@ function muestra(e) {
       const indY = indicadorYActual();
       const colY = getColId(indY);
       const valY = p[colY];
-      const isRelY = colY.startsWith("PROP_");
+      const isRelY = esRelativo(colY);
       const tipTitleY = (insightsData && insightsData[indY.id] && insightsData[indY.id].titulo) ? insightsData[indY.id].titulo : indY.titulo;
 
       if (val != null && valY != null && window.lastTertiles) {

@@ -1,5 +1,6 @@
 import duckdb
 import os
+from pathlib import Path
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -11,7 +12,7 @@ def main():
         print("Example: postgresql://postgres.xxxx:password@aws-0-sa-east-1.pooler.supabase.com:6543/postgres")
         return
 
-    workspace = r"c:\Users\jmeco\Dev\censoarg2022-cran"
+    workspace = str(Path(__file__).resolve().parent.parent)
     output_dir = os.path.join(workspace, "03_geospatial").replace('\\', '/')
     
     radios_parquet = f"{output_dir}/hechos_censales_radios.parquet"

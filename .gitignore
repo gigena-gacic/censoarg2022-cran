@@ -1,3 +1,6 @@
+# Scripts exploratorios / scratch (no forman parte del pipeline reproducible)
+scripts/exploratory/
+
 # Entornos Virtuales y Caches de Python
 .venv/
 __pycache__/
@@ -40,14 +43,22 @@ __pycache__/
 *.kml
 *.kmz
 
-# Archivos estáticos del visor (Se excluyen todos excepto el manifest.json)
+# Archivos estáticos del visor.
+# Se excluyen los GeoJSON pesados generados, pero se versionan el manifest
+# y los JSON autorales (diccionario, metadata e insights mantenidos a mano).
 visor/datos/*
 !visor/datos/manifest.json
+!visor/datos/diccionario_frontend.json
+!visor/datos/metadata_indicadores.json
+!visor/datos/insights_estrategicos.json
 
 # Archivos de prueba y temporales pesados
 test.html
 extraer_redatam_source.txt
 list_vars_output.txt
+
+# Secretos (no versionar credenciales; sí el ejemplo .env.example)
+.env
 
 # Entorno de R e IDEs
 .Rhistory

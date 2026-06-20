@@ -37,7 +37,7 @@ call .venv\Scripts\activate.bat
 
 echo Verificando dependencias (puede tardar un poco)...
 python -m pip install --upgrade pip >nul 2>&1
-pip install geopandas pyarrow pandas >nul 2>&1
+pip install -r requirements.txt >nul 2>&1
 
 echo.
 echo Generando datos geoespaciales web-optimizados (si hay cambios)...

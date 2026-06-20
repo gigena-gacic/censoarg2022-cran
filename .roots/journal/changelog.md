@@ -1,5 +1,52 @@
 # Changelog y Notas de Sesión
 
+## [2026-06-20] - Resolución de hallazgos de auditoría (críticos + medios)
+
+Se aplicaron los fixes de la auditoría. Detalle de estado en [tasks/todo.md](../tasks/todo.md).
+
+**Datos / pipeline:**
+- `prop_ipmh_sev` → `prop_ipmh_dep` en metadata e insights (lookup roto resuelto).
+- `validate_results.py` reescrito para validar las tablas de hechos en formato largo (rango 0-100,
+  totales base). Verificado: POB_TOT=45.618.787, todos los indicadores relativos en 0-100.
+- **Nuevo indicador `POB_ASAL_SIN_SD`**: `POB_ASAL` pasó a ser el total (incluye servicio doméstico,
+  P30 1+2) y se agregó la variante sin servicio doméstico (P30=2). Informalidad sobre el total. (decisión usuario)
+- `VIV_PRECARIAS` ahora incluye "pieza en inquilinato/hotel/pensión" (V01=5). (decisión usuario)
+- Pipeline re-corrido (`04_build_duckdb.py` + `generar_visor.py`); JSON del visor regenerados.
+
+**Frontend (visor):**
+- Helper `esRelativo()` (`PROP_`+`TASA_`) unifica el formateo — las tasas ya no se muestran como absolutos.
+- Modo "Continuo" calcula p5/p95 correctamente; `Math.max` con spread reemplazado por `reduce`.
+- Significancia estadística con t de Student (`tCrit95`), no z fija; `n<4`/`|r|>=1` → no significativo.
+- Log1p con guarda para negativos; `container-log` se oculta en bivariado.
+
+**Repo / reproducibilidad:**
+- README reescrito (arquitectura DuckDB real + sección Setup/Run).
+- `requirements.txt` y `.env.example` creados; `.env` y `scripts/exploratory/` agregados a `.gitignore`.
+- Rutas absolutas `c:\Users\jmeco\...` reemplazadas por rutas derivadas de `__file__` / env vars.
+- 13 scripts exploratorios movidos a `scripts/exploratory/`; `.streamlit/` eliminado.
+- JSON autorales del visor (diccionario/metadata/insights) ahora versionados (excepción en `.gitignore`).
+
+**Pendientes:** `renv.lock` real para R; migración de `radios.json` (156 MB) a vector tiles (liga con roadmap MVT).
+
+## [2026-06-20] - Auditoría integral del proyecto
+
+Se realizó una auditoría de solo lectura en tres ejes (corrección de datos del pipeline,
+frontend/datos del visor, higiene del repo y reproducibilidad). Informe completo en
+[debug/auditoria-2026-06-20.md](../debug/auditoria-2026-06-20.md) y acciones cargadas en
+[tasks/todo.md](../tasks/todo.md).
+
+**Veredicto:** el núcleo es sólido — los mapeos de variables REDATAM en `04_build_duckdb.py`
+son correctos y verificables contra el diccionario; no hay secretos ni blobs grandes trackeados.
+Los problemas son de drift documental/datos auxiliares y de reproducibilidad.
+
+**Hallazgos destacados:**
+- CRÍTICO: `prop_ipmh_sev` (metadata/insights) no existe; el dato real es `prop_ipmh_dep`.
+- CRÍTICO: el visor formatea las `TASA_*` como absolutos (solo detecta `PROP_`).
+- CRÍTICO: rutas absolutas hardcodeadas en 24 lugares + ausencia de `requirements.txt`/`renv.lock`.
+- CRÍTICO: README describe la arquitectura anterior (pandas) y `validate_results.py` valida 0-1 cuando el SQL produce 0-100.
+- MEDIO: definiciones a documentar (asalariado/servicio doméstico, vivienda precaria, propietario, hacinamiento).
+- Performance: `radios.json` (154 MB) cargado entero + 66k centroides en el hilo principal (liga con roadmap MVT).
+
 ## [2026-06-19] - Refactorización UI/UX y Corrección de Datos DuckDB
 
 ### Añadido / Modificado

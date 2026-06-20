@@ -7,80 +7,45 @@
       "grupo": "Divisiones",
       "archivo": "datos/departamentos.json",
       "carga": "auto",
-      "tam_mb": 1.7,
+      "tam_mb": 1.9,
       "nota": "",
       "geometria": "poligonos",
       "escala": "Departamentos",
       "indicadores": [
         {
-          "abs": "POB_TOT",
-          "id": "pob_tot",
-          "titulo": "Pob Tot"
+          "abs": "POB_FEM",
+          "id": "pob_fem",
+          "titulo": "Pob Fem"
         },
         {
-          "abs": "POB_MIGRANTE_EXT",
-          "id": "pob_migrante_ext",
-          "titulo": "Pob Migrante Ext"
+          "rel": "PROP_AFRO",
+          "id": "prop_afro",
+          "titulo": "Prop Afro"
         },
         {
-          "rel": "PROP_FEM",
-          "id": "prop_fem",
-          "titulo": "Prop Fem"
+          "rel": "TASA_DESOCUP",
+          "id": "tasa_desocup",
+          "titulo": "Tasa Desocup"
         },
         {
-          "abs": "HOG_NBI",
-          "id": "hog_nbi",
-          "titulo": "Hog Nbi"
+          "abs": "HOG_AGUA_RED",
+          "id": "hog_agua_red",
+          "titulo": "Hog Agua Red"
         },
         {
-          "rel": "PROP_INTERNET",
-          "id": "prop_internet",
-          "titulo": "Prop Internet"
+          "abs": "HOG_INQUILINO",
+          "id": "hog_inquilino",
+          "titulo": "Hog Inquilino"
         },
         {
-          "rel": "PROP_CLOACA",
-          "id": "prop_cloaca",
-          "titulo": "Prop Cloaca"
+          "rel": "PROP_AGUA_RED",
+          "id": "prop_agua_red",
+          "titulo": "Prop Agua Red"
         },
         {
-          "abs": "VIV_PRECARIAS",
-          "id": "viv_precarias",
-          "titulo": "Viv Precarias"
-        },
-        {
-          "abs": "POB_INDIGENA",
-          "id": "pob_indigena",
-          "titulo": "Pob Indigena"
-        },
-        {
-          "abs": "POB_OCUPADA",
-          "id": "pob_ocupada",
-          "titulo": "Pob Ocupada"
-        },
-        {
-          "rel": "PROP_65_MAS",
-          "id": "prop_65_mas",
-          "titulo": "Prop 65 Mas"
-        },
-        {
-          "abs": "HOG_COMPU",
-          "id": "hog_compu",
-          "titulo": "Hog Compu"
-        },
-        {
-          "rel": "PROP_CELULAR",
-          "id": "prop_celular",
-          "titulo": "Prop Celular"
-        },
-        {
-          "rel": "PROP_COMPU",
-          "id": "prop_compu",
-          "titulo": "Prop Compu"
-        },
-        {
-          "abs": "VIV_TOT",
-          "id": "viv_tot",
-          "titulo": "Viv Tot"
+          "rel": "PROP_PROPIETARIO",
+          "id": "prop_propietario",
+          "titulo": "Prop Propietario"
         },
         {
           "abs": "POB_MAS",
@@ -98,6 +63,11 @@
           "titulo": "Pob 65 Mas"
         },
         {
+          "abs": "POB_ASAL_SIN_SD",
+          "id": "pob_asal_sin_sd",
+          "titulo": "Pob Asal Sin Sd"
+        },
+        {
           "rel": "TASA_ASISTENCIA",
           "id": "tasa_asistencia",
           "titulo": "Tasa Asistencia"
@@ -111,56 +81,6 @@
           "rel": "PROP_VIV_PREC",
           "id": "prop_viv_prec",
           "titulo": "Prop Viv Prec"
-        },
-        {
-          "abs": "POB_15_64",
-          "id": "pob_15_64",
-          "titulo": "Pob 15 64"
-        },
-        {
-          "abs": "POB_14_MAS",
-          "id": "pob_14_mas",
-          "titulo": "Pob 14 Mas"
-        },
-        {
-          "abs": "POB_ASAL_INF",
-          "id": "pob_asal_inf",
-          "titulo": "Pob Asal Inf"
-        },
-        {
-          "rel": "PROP_COBSAL",
-          "id": "prop_cobsal",
-          "titulo": "Prop Cobsal"
-        },
-        {
-          "rel": "PROP_MIGRANTE",
-          "id": "prop_migrante",
-          "titulo": "Prop Migrante"
-        },
-        {
-          "rel": "TASA_INFORMALIDAD",
-          "id": "tasa_informalidad",
-          "titulo": "Tasa Informalidad"
-        },
-        {
-          "abs": "HOG_IPMH3",
-          "id": "hog_ipmh3",
-          "titulo": "Hog Ipmh3"
-        },
-        {
-          "abs": "HOG_IPMH4",
-          "id": "hog_ipmh4",
-          "titulo": "Hog Ipmh4"
-        },
-        {
-          "abs": "HOG_INTERNET",
-          "id": "hog_internet",
-          "titulo": "Hog Internet"
-        },
-        {
-          "abs": "HOG_PROPIETARIO",
-          "id": "hog_propietario",
-          "titulo": "Hog Propietario"
         },
         {
           "abs": "POB_0_14",
@@ -213,6 +133,91 @@
           "titulo": "Prop Hacinados"
         },
         {
+          "abs": "POB_TOT",
+          "id": "pob_tot",
+          "titulo": "Pob Tot"
+        },
+        {
+          "abs": "POB_MIGRANTE_EXT",
+          "id": "pob_migrante_ext",
+          "titulo": "Pob Migrante Ext"
+        },
+        {
+          "rel": "PROP_FEM",
+          "id": "prop_fem",
+          "titulo": "Prop Fem"
+        },
+        {
+          "abs": "HOG_NBI",
+          "id": "hog_nbi",
+          "titulo": "Hog Nbi"
+        },
+        {
+          "rel": "PROP_INTERNET",
+          "id": "prop_internet",
+          "titulo": "Prop Internet"
+        },
+        {
+          "rel": "PROP_CLOACA",
+          "id": "prop_cloaca",
+          "titulo": "Prop Cloaca"
+        },
+        {
+          "abs": "VIV_PRECARIAS",
+          "id": "viv_precarias",
+          "titulo": "Viv Precarias"
+        },
+        {
+          "abs": "POB_15_64",
+          "id": "pob_15_64",
+          "titulo": "Pob 15 64"
+        },
+        {
+          "abs": "POB_14_MAS",
+          "id": "pob_14_mas",
+          "titulo": "Pob 14 Mas"
+        },
+        {
+          "abs": "POB_ASAL_INF",
+          "id": "pob_asal_inf",
+          "titulo": "Pob Asal Inf"
+        },
+        {
+          "rel": "PROP_COBSAL",
+          "id": "prop_cobsal",
+          "titulo": "Prop Cobsal"
+        },
+        {
+          "rel": "PROP_MIGRANTE",
+          "id": "prop_migrante",
+          "titulo": "Prop Migrante"
+        },
+        {
+          "rel": "TASA_INFORMALIDAD",
+          "id": "tasa_informalidad",
+          "titulo": "Tasa Informalidad"
+        },
+        {
+          "abs": "HOG_IPMH3",
+          "id": "hog_ipmh3",
+          "titulo": "Hog Ipmh3"
+        },
+        {
+          "abs": "HOG_IPMH4",
+          "id": "hog_ipmh4",
+          "titulo": "Hog Ipmh4"
+        },
+        {
+          "abs": "HOG_INTERNET",
+          "id": "hog_internet",
+          "titulo": "Hog Internet"
+        },
+        {
+          "abs": "HOG_PROPIETARIO",
+          "id": "hog_propietario",
+          "titulo": "Hog Propietario"
+        },
+        {
           "abs": "POB_AFRO",
           "id": "pob_afro",
           "titulo": "Pob Afro"
@@ -243,39 +248,39 @@
           "titulo": "Hog Ipmh2"
         },
         {
-          "abs": "POB_FEM",
-          "id": "pob_fem",
-          "titulo": "Pob Fem"
+          "abs": "POB_INDIGENA",
+          "id": "pob_indigena",
+          "titulo": "Pob Indigena"
         },
         {
-          "rel": "PROP_AFRO",
-          "id": "prop_afro",
-          "titulo": "Prop Afro"
+          "abs": "POB_OCUPADA",
+          "id": "pob_ocupada",
+          "titulo": "Pob Ocupada"
         },
         {
-          "rel": "TASA_DESOCUP",
-          "id": "tasa_desocup",
-          "titulo": "Tasa Desocup"
+          "rel": "PROP_65_MAS",
+          "id": "prop_65_mas",
+          "titulo": "Prop 65 Mas"
         },
         {
-          "abs": "HOG_AGUA_RED",
-          "id": "hog_agua_red",
-          "titulo": "Hog Agua Red"
+          "abs": "HOG_COMPU",
+          "id": "hog_compu",
+          "titulo": "Hog Compu"
         },
         {
-          "abs": "HOG_INQUILINO",
-          "id": "hog_inquilino",
-          "titulo": "Hog Inquilino"
+          "rel": "PROP_CELULAR",
+          "id": "prop_celular",
+          "titulo": "Prop Celular"
         },
         {
-          "rel": "PROP_AGUA_RED",
-          "id": "prop_agua_red",
-          "titulo": "Prop Agua Red"
+          "rel": "PROP_COMPU",
+          "id": "prop_compu",
+          "titulo": "Prop Compu"
         },
         {
-          "rel": "PROP_PROPIETARIO",
-          "id": "prop_propietario",
-          "titulo": "Prop Propietario"
+          "abs": "VIV_TOT",
+          "id": "viv_tot",
+          "titulo": "Viv Tot"
         },
         {
           "abs": "POB_COBSAL",
@@ -320,80 +325,45 @@
       "grupo": "Censales",
       "archivo": "datos/radios.json",
       "carga": "demanda",
-      "tam_mb": 150.9,
+      "tam_mb": 156.4,
       "nota": "66k+ polígonos. Puede demorar unos segundos.",
       "geometria": "poligonos",
       "escala": "Radios Censales",
       "indicadores": [
         {
-          "abs": "POB_TOT",
-          "id": "pob_tot",
-          "titulo": "Pob Tot"
+          "abs": "POB_FEM",
+          "id": "pob_fem",
+          "titulo": "Pob Fem"
         },
         {
-          "abs": "POB_MIGRANTE_EXT",
-          "id": "pob_migrante_ext",
-          "titulo": "Pob Migrante Ext"
+          "rel": "PROP_AFRO",
+          "id": "prop_afro",
+          "titulo": "Prop Afro"
         },
         {
-          "rel": "PROP_FEM",
-          "id": "prop_fem",
-          "titulo": "Prop Fem"
+          "rel": "TASA_DESOCUP",
+          "id": "tasa_desocup",
+          "titulo": "Tasa Desocup"
         },
         {
-          "abs": "HOG_NBI",
-          "id": "hog_nbi",
-          "titulo": "Hog Nbi"
+          "abs": "HOG_AGUA_RED",
+          "id": "hog_agua_red",
+          "titulo": "Hog Agua Red"
         },
         {
-          "rel": "PROP_INTERNET",
-          "id": "prop_internet",
-          "titulo": "Prop Internet"
+          "abs": "HOG_INQUILINO",
+          "id": "hog_inquilino",
+          "titulo": "Hog Inquilino"
         },
         {
-          "rel": "PROP_CLOACA",
-          "id": "prop_cloaca",
-          "titulo": "Prop Cloaca"
+          "rel": "PROP_AGUA_RED",
+          "id": "prop_agua_red",
+          "titulo": "Prop Agua Red"
         },
         {
-          "abs": "VIV_PRECARIAS",
-          "id": "viv_precarias",
-          "titulo": "Viv Precarias"
-        },
-        {
-          "abs": "POB_INDIGENA",
-          "id": "pob_indigena",
-          "titulo": "Pob Indigena"
-        },
-        {
-          "abs": "POB_OCUPADA",
-          "id": "pob_ocupada",
-          "titulo": "Pob Ocupada"
-        },
-        {
-          "rel": "PROP_65_MAS",
-          "id": "prop_65_mas",
-          "titulo": "Prop 65 Mas"
-        },
-        {
-          "abs": "HOG_COMPU",
-          "id": "hog_compu",
-          "titulo": "Hog Compu"
-        },
-        {
-          "rel": "PROP_CELULAR",
-          "id": "prop_celular",
-          "titulo": "Prop Celular"
-        },
-        {
-          "rel": "PROP_COMPU",
-          "id": "prop_compu",
-          "titulo": "Prop Compu"
-        },
-        {
-          "abs": "VIV_TOT",
-          "id": "viv_tot",
-          "titulo": "Viv Tot"
+          "rel": "PROP_PROPIETARIO",
+          "id": "prop_propietario",
+          "titulo": "Prop Propietario"
         },
         {
           "abs": "POB_MAS",
@@ -411,6 +381,11 @@
           "titulo": "Pob 65 Mas"
         },
         {
+          "abs": "POB_ASAL_SIN_SD",
+          "id": "pob_asal_sin_sd",
+          "titulo": "Pob Asal Sin Sd"
+        },
+        {
           "rel": "TASA_ASISTENCIA",
           "id": "tasa_asistencia",
           "titulo": "Tasa Asistencia"
@@ -424,56 +399,6 @@
           "rel": "PROP_VIV_PREC",
           "id": "prop_viv_prec",
           "titulo": "Prop Viv Prec"
-        },
-        {
-          "abs": "POB_15_64",
-          "id": "pob_15_64",
-          "titulo": "Pob 15 64"
-        },
-        {
-          "abs": "POB_14_MAS",
-          "id": "pob_14_mas",
-          "titulo": "Pob 14 Mas"
-        },
-        {
-          "abs": "POB_ASAL_INF",
-          "id": "pob_asal_inf",
-          "titulo": "Pob Asal Inf"
-        },
-        {
-          "rel": "PROP_COBSAL",
-          "id": "prop_cobsal",
-          "titulo": "Prop Cobsal"
-        },
-        {
-          "rel": "PROP_MIGRANTE",
-          "id": "prop_migrante",
-          "titulo": "Prop Migrante"
-        },
-        {
-          "rel": "TASA_INFORMALIDAD",
-          "id": "tasa_informalidad",
-          "titulo": "Tasa Informalidad"
-        },
-        {
-          "abs": "HOG_IPMH3",
-          "id": "hog_ipmh3",
-          "titulo": "Hog Ipmh3"
-        },
-        {
-          "abs": "HOG_IPMH4",
-          "id": "hog_ipmh4",
-          "titulo": "Hog Ipmh4"
-        },
-        {
-          "abs": "HOG_INTERNET",
-          "id": "hog_internet",
-          "titulo": "Hog Internet"
-        },
-        {
-          "abs": "HOG_PROPIETARIO",
-          "id": "hog_propietario",
-          "titulo": "Hog Propietario"
         },
         {
           "abs": "POB_0_14",
@@ -526,6 +451,91 @@
           "titulo": "Prop Hacinados"
         },
         {
+          "abs": "POB_TOT",
+          "id": "pob_tot",
+          "titulo": "Pob Tot"
+        },
+        {
+          "abs": "POB_MIGRANTE_EXT",
+          "id": "pob_migrante_ext",
+          "titulo": "Pob Migrante Ext"
+        },
+        {
+          "rel": "PROP_FEM",
+          "id": "prop_fem",
+          "titulo": "Prop Fem"
+        },
+        {
+          "abs": "HOG_NBI",
+          "id": "hog_nbi",
+          "titulo": "Hog Nbi"
+        },
+        {
+          "rel": "PROP_INTERNET",
+          "id": "prop_internet",
+          "titulo": "Prop Internet"
+        },
+        {
+          "rel": "PROP_CLOACA",
+          "id": "prop_cloaca",
+          "titulo": "Prop Cloaca"
+        },
+        {
+          "abs": "VIV_PRECARIAS",
+          "id": "viv_precarias",
+          "titulo": "Viv Precarias"
+        },
+        {
+          "abs": "POB_15_64",
+          "id": "pob_15_64",
+          "titulo": "Pob 15 64"
+        },
+        {
+          "abs": "POB_14_MAS",
+          "id": "pob_14_mas",
+          "titulo": "Pob 14 Mas"
+        },
+        {
+          "abs": "POB_ASAL_INF",
+          "id": "pob_asal_inf",
+          "titulo": "Pob Asal Inf"
+        },
+        {
+          "rel": "PROP_COBSAL",
+          "id": "prop_cobsal",
+          "titulo": "Prop Cobsal"
+        },
+        {
+          "rel": "PROP_MIGRANTE",
+          "id": "prop_migrante",
+          "titulo": "Prop Migrante"
+        },
+        {
+          "rel": "TASA_INFORMALIDAD",
+          "id": "tasa_informalidad",
+          "titulo": "Tasa Informalidad"
+        },
+        {
+          "abs": "HOG_IPMH3",
+          "id": "hog_ipmh3",
+          "titulo": "Hog Ipmh3"
+        },
+        {
+          "abs": "HOG_IPMH4",
+          "id": "hog_ipmh4",
+          "titulo": "Hog Ipmh4"
+        },
+        {
+          "abs": "HOG_INTERNET",
+          "id": "hog_internet",
+          "titulo": "Hog Internet"
+        },
+        {
+          "abs": "HOG_PROPIETARIO",
+          "id": "hog_propietario",
+          "titulo": "Hog Propietario"
+        },
+        {
           "abs": "POB_AFRO",
           "id": "pob_afro",
           "titulo": "Pob Afro"
@@ -556,39 +566,39 @@
           "titulo": "Hog Ipmh2"
         },
         {
-          "abs": "POB_FEM",
-          "id": "pob_fem",
-          "titulo": "Pob Fem"
+          "abs": "POB_INDIGENA",
+          "id": "pob_indigena",
+          "titulo": "Pob Indigena"
         },
         {
-          "rel": "PROP_AFRO",
-          "id": "prop_afro",
-          "titulo": "Prop Afro"
+          "abs": "POB_OCUPADA",
+          "id": "pob_ocupada",
+          "titulo": "Pob Ocupada"
         },
         {
-          "rel": "TASA_DESOCUP",
-          "id": "tasa_desocup",
-          "titulo": "Tasa Desocup"
+          "rel": "PROP_65_MAS",
+          "id": "prop_65_mas",
+          "titulo": "Prop 65 Mas"
         },
         {
-          "abs": "HOG_AGUA_RED",
-          "id": "hog_agua_red",
-          "titulo": "Hog Agua Red"
+          "abs": "HOG_COMPU",
+          "id": "hog_compu",
+          "titulo": "Hog Compu"
         },
         {
-          "abs": "HOG_INQUILINO",
-          "id": "hog_inquilino",
-          "titulo": "Hog Inquilino"
+          "rel": "PROP_CELULAR",
+          "id": "prop_celular",
+          "titulo": "Prop Celular"
         },
         {
-          "rel": "PROP_AGUA_RED",
-          "id": "prop_agua_red",
-          "titulo": "Prop Agua Red"
+          "rel": "PROP_COMPU",
+          "id": "prop_compu",
+          "titulo": "Prop Compu"
         },
         {
-          "rel": "PROP_PROPIETARIO",
-          "id": "prop_propietario",
-          "titulo": "Prop Propietario"
+          "abs": "VIV_TOT",
+          "id": "viv_tot",
+          "titulo": "Viv Tot"
         },
         {
           "abs": "POB_COBSAL",

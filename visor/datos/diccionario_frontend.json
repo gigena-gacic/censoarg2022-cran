@@ -1,0 +1,246 @@
+{
+  "pob_fem": {
+    "titulo": "Población Femenina",
+    "descripcion": "Cantidad total de personas que se identifican con el sexo femenino. Medida en valores absolutos."
+  },
+  "prop_afro": {
+    "titulo": "Proporción de Población Afrodescendiente",
+    "descripcion": "Porcentaje de la población que se reconoce como afrodescendiente o tiene antepasados de origen afro o negro sobre el total poblacional."
+  },
+  "tasa_desocup": {
+    "titulo": "Tasa de Desocupación",
+    "descripcion": "Porcentaje de la Población Económicamente Activa (PEA) que no tiene ocupación, está buscando activamente trabajo y está disponible para trabajar."
+  },
+  "hog_agua_red": {
+    "titulo": "Hogares con Agua de Red",
+    "descripcion": "Cantidad de hogares que cuentan con agua proveniente de la red pública (agua corriente). Valor absoluto."
+  },
+  "hog_inquilino": {
+    "titulo": "Hogares Inquilinos",
+    "descripcion": "Cantidad de hogares que ocupan la vivienda bajo el régimen de alquiler o inquilinato. Valor absoluto."
+  },
+  "prop_agua_red": {
+    "titulo": "Proporción de Hogares con Agua de Red",
+    "descripcion": "Porcentaje de hogares que cuentan con agua proveniente de la red pública (agua corriente) sobre el total de hogares."
+  },
+  "prop_propietario": {
+    "titulo": "Proporción de Hogares Propietarios",
+    "descripcion": "Porcentaje de hogares en vivienda propia (régimen de tenencia 'Propia', H22) sobre el total de hogares."
+  },
+  "pob_mas": {
+    "titulo": "Población Masculina",
+    "descripcion": "Cantidad total de personas que se identifican con el sexo masculino. Medida en valores absolutos."
+  },
+  "pob_sin_cobsal": {
+    "titulo": "Población sin Cobertura de Salud",
+    "descripcion": "Cantidad de personas que no cuentan con obra social, prepaga, mutual o plan estatal de salud, dependiendo exclusivamente del sistema público. Valor absoluto."
+  },
+  "pob_65_mas": {
+    "titulo": "Población de 65 años y más",
+    "descripcion": "Cantidad de personas que tienen 65 años de edad o más. Valor absoluto."
+  },
+  "tasa_asistencia": {
+    "titulo": "Tasa de Asistencia Escolar",
+    "descripcion": "Porcentaje de la población en edad escolar que asiste actualmente a un establecimiento educativo formal."
+  },
+  "hog_celular": {
+    "titulo": "Hogares con Teléfono Celular",
+    "descripcion": "Cantidad de hogares donde al menos un miembro posee teléfono celular. Valor absoluto."
+  },
+  "prop_viv_prec": {
+    "titulo": "Proporción de Viviendas Precarias",
+    "descripcion": "Porcentaje de viviendas particulares precarias. Considera precarias aquellas tipologías inconvenientes (rancho, casilla, pieza en inquilinato/hotel/pensión, local no construido para habitación, vivienda móvil) o aquellas construidas con materiales de baja calidad (INMAT Calidad IV)."
+  },
+  "pob_tot": {
+    "titulo": "Población Total",
+    "descripcion": "Cantidad total de personas residentes en el área geográfica especificada. Valor absoluto."
+  },
+  "pob_migrante_ext": {
+    "titulo": "Población Migrante Extranjera",
+    "descripcion": "Cantidad de personas nacidas en otro país que residen actualmente en el territorio. Valor absoluto."
+  },
+  "prop_fem": {
+    "titulo": "Proporción de Población Femenina",
+    "descripcion": "Porcentaje de la población que se identifica con el sexo femenino sobre la población total."
+  },
+  "hog_nbi": {
+    "titulo": "Hogares con Necesidades Básicas Insatisfechas",
+    "descripcion": "Cantidad de hogares que presentan al menos un indicador de privación material severa (NBI). Valor absoluto."
+  },
+  "prop_internet": {
+    "titulo": "Proporción de Hogares con Internet",
+    "descripcion": "Porcentaje de hogares que cuentan con conexión a internet en la vivienda sobre el total de hogares."
+  },
+  "prop_cloaca": {
+    "titulo": "Proporción de Hogares con Cloacas",
+    "descripcion": "Porcentaje de hogares conectados a la red pública de desagües cloacales sobre el total de hogares."
+  },
+  "viv_precarias": {
+    "titulo": "Viviendas Precarias",
+    "descripcion": "Cantidad de viviendas particulares precarias por tipología inconveniente (rancho, casilla, pieza en inquilinato/hotel/pensión, local no construido, vivienda móvil) o materiales de baja calidad (INMAT Calidad IV). Valor absoluto."
+  },
+  "pob_0_14": {
+    "titulo": "Población de 0 a 14 años",
+    "descripcion": "Cantidad de personas en el rango etario de 0 a 14 años. Valor absoluto."
+  },
+  "pob_4_17": {
+    "titulo": "Población de 4 a 17 años",
+    "descripcion": "Cantidad de personas en el rango etario de 4 a 17 años, correspondiente a la edad escolar obligatoria. Valor absoluto."
+  },
+  "pob_asiste_esc": {
+    "titulo": "Población que Asiste a la Escuela",
+    "descripcion": "Cantidad de personas que asisten actualmente a un establecimiento educativo formal. Valor absoluto."
+  },
+  "pob_asal": {
+    "titulo": "Población Asalariada (Total)",
+    "descripcion": "Cantidad de personas ocupadas en relación de dependencia recibiendo un salario, incluyendo al servicio doméstico (P30 categorías 1 y 2). Valor absoluto."
+  },
+  "pob_asal_sin_sd": {
+    "titulo": "Población Asalariada (sin Servicio Doméstico)",
+    "descripcion": "Cantidad de empleados u obreros en relación de dependencia, excluyendo al servicio doméstico (P30 categoría 2). Valor absoluto."
+  },
+  "pob_pea": {
+    "titulo": "Población Económicamente Activa",
+    "descripcion": "Cantidad de personas que tienen una ocupación o que la buscan activamente y están disponibles para trabajar. Valor absoluto."
+  },
+  "prop_sin_cobsal": {
+    "titulo": "Proporción sin Cobertura de Salud",
+    "descripcion": "Porcentaje de la población que no tiene obra social ni prepaga y depende del sistema de salud público."
+  },
+  "tasa_empleo": {
+    "titulo": "Tasa de Empleo",
+    "descripcion": "Porcentaje de la población total de referencia que se encuentra ocupada."
+  },
+  "hog_cloaca": {
+    "titulo": "Hogares con Cloacas",
+    "descripcion": "Cantidad de hogares cuya vivienda tiene desagüe a red pública cloacal. Valor absoluto."
+  },
+  "prop_inquilinos": {
+    "titulo": "Proporción de Hogares Inquilinos",
+    "descripcion": "Porcentaje de hogares que alquilan la vivienda donde residen sobre el total de hogares."
+  },
+  "prop_hacinados": {
+    "titulo": "Proporción de Hogares con Hacinamiento",
+    "descripcion": "Porcentaje de hogares con hacinamiento crítico (2 o más personas por cuarto) sobre el total de hogares."
+  },
+  "pob_cobsal": {
+    "titulo": "Población con Cobertura de Salud",
+    "descripcion": "Cantidad de personas afiliadas a una obra social, prepaga, mutual o plan estatal. Valor absoluto."
+  },
+  "prop_uni_comp": {
+    "titulo": "Proporción con Educación Universitaria Completa",
+    "descripcion": "Porcentaje de la población de 25 años y más que completó estudios universitarios o superiores."
+  },
+  "hog_tot": {
+    "titulo": "Total de Hogares",
+    "descripcion": "Cantidad total de hogares residentes en el área. Valor absoluto."
+  },
+  "hog_ipmh1": {
+    "titulo": "Hogares sin Privación Material",
+    "descripcion": "Cantidad de hogares que no presentan privaciones ni en sus condiciones habitacionales ni en su capacidad económica (IPMH Categoría 1). Valor absoluto."
+  },
+  "hog_hacinamiento": {
+    "titulo": "Hogares con Hacinamiento",
+    "descripcion": "Cantidad de hogares donde residen en promedio más de 2 personas por cuarto (hacinamiento). Valor absoluto."
+  },
+  "prop_nbi": {
+    "titulo": "Proporción de Hogares con NBI",
+    "descripcion": "Porcentaje de hogares con Necesidades Básicas Insatisfechas sobre el total de hogares."
+  },
+  "prop_ipmh_dep": {
+    "titulo": "Proporción de Hogares con Privación Material",
+    "descripcion": "Porcentaje de hogares que presentan algún grado de privación material (IPMH 2, 3 o 4) sobre el total de hogares."
+  },
+  "pob_indigena": {
+    "titulo": "Población Indígena",
+    "descripcion": "Cantidad de personas que se reconocen pertenecientes o descendientes de pueblos originarios. Valor absoluto."
+  },
+  "pob_ocupada": {
+    "titulo": "Población Ocupada",
+    "descripcion": "Cantidad de personas que trabajaron al menos una hora en la semana de referencia o tenían empleo del cual estaban ausentes. Valor absoluto."
+  },
+  "prop_65_mas": {
+    "titulo": "Proporción de Población de 65 y más",
+    "descripcion": "Porcentaje de personas de 65 años o más sobre la población total."
+  },
+  "hog_compu": {
+    "titulo": "Hogares con Computadora",
+    "descripcion": "Cantidad de hogares que poseen computadora de escritorio, notebook o tablet. Valor absoluto."
+  },
+  "prop_celular": {
+    "titulo": "Proporción de Hogares con Celular",
+    "descripcion": "Porcentaje de hogares con presencia de teléfonos celulares sobre el total de hogares."
+  },
+  "prop_compu": {
+    "titulo": "Proporción de Hogares con Computadora",
+    "descripcion": "Porcentaje de hogares que disponen de computadora sobre el total de hogares."
+  },
+  "viv_tot": {
+    "titulo": "Total de Viviendas",
+    "descripcion": "Cantidad total de viviendas registradas en el área. Valor absoluto."
+  },
+  "pob_afro": {
+    "titulo": "Población Afrodescendiente",
+    "descripcion": "Cantidad de personas que se reconocen como afrodescendientes. Valor absoluto."
+  },
+  "pob_25_mas": {
+    "titulo": "Población de 25 años y más",
+    "descripcion": "Cantidad de personas de 25 años de edad o más. Valor absoluto."
+  },
+  "pob_uni_completa": {
+    "titulo": "Población con Universidad Completa",
+    "descripcion": "Cantidad de personas que han completado el nivel educativo universitario o superior. Valor absoluto."
+  },
+  "pob_desocupada": {
+    "titulo": "Población Desocupada",
+    "descripcion": "Cantidad de personas de la PEA que no tienen trabajo y lo buscan activamente. Valor absoluto."
+  },
+  "prop_indigena": {
+    "titulo": "Proporción de Población Indígena",
+    "descripcion": "Porcentaje de población que se reconoce indígena o descendiente de pueblos originarios."
+  },
+  "hog_ipmh2": {
+    "titulo": "Hogares con Privación de Recursos Corrientes",
+    "descripcion": "Cantidad de hogares que tienen capacidades económicas insuficientes pero habitan en viviendas sin privaciones patrimoniales (IPMH Categoría 2). Valor absoluto."
+  },
+  "pob_15_64": {
+    "titulo": "Población en Edad de Trabajar (15 a 64 años)",
+    "descripcion": "Cantidad de personas en el rango etario de 15 a 64 años, considerada demográficamente activa. Valor absoluto."
+  },
+  "pob_14_mas": {
+    "titulo": "Población de 14 años y más",
+    "descripcion": "Cantidad de personas de 14 años en adelante, base poblacional para medir el mercado laboral. Valor absoluto."
+  },
+  "pob_asal_inf": {
+    "titulo": "Población Asalariada Informal",
+    "descripcion": "Cantidad de asalariados a los que su empleador no les realiza descuento jubilatorio. Valor absoluto."
+  },
+  "prop_cobsal": {
+    "titulo": "Proporción de Población con Cobertura de Salud",
+    "descripcion": "Porcentaje de la población cubierta por obra social, prepaga o planes estatales sobre la población total."
+  },
+  "prop_migrante": {
+    "titulo": "Proporción de Población Migrante Extranjera",
+    "descripcion": "Porcentaje de personas nacidas en el exterior sobre la población total residente."
+  },
+  "tasa_informalidad": {
+    "titulo": "Tasa de Informalidad Laboral",
+    "descripcion": "Porcentaje de asalariados que no cuentan con descuento jubilatorio sobre el total de asalariados."
+  },
+  "hog_ipmh3": {
+    "titulo": "Hogares con Privación Patrimonial",
+    "descripcion": "Cantidad de hogares que habitan en viviendas inadecuadas o con condiciones deficitarias, con recursos corrientes suficientes (IPMH Categoría 3). Valor absoluto."
+  },
+  "hog_ipmh4": {
+    "titulo": "Hogares con Privación Convergente",
+    "descripcion": "Cantidad de hogares que sufren simultáneamente privación de recursos corrientes y privación patrimonial (IPMH Categoría 4). Valor absoluto."
+  },
+  "hog_internet": {
+    "titulo": "Hogares con Internet",
+    "descripcion": "Cantidad de hogares que disponen de conexión a internet (fija o móvil). Valor absoluto."
+  },
+  "hog_propietario": {
+    "titulo": "Hogares Propietarios",
+    "descripcion": "Cantidad de hogares en vivienda propia (régimen de tenencia 'Propia', H22). Valor absoluto."
+  }
+}

@@ -9,8 +9,17 @@ Sys.setenv(CURL_SSL_NO_REVOKE = "1")
 
 library(censo2022arg)
 
-# 1. Setup workspace directories relative to the current project
-workspace_dir <- "c:/Users/jmeco/Dev/censoarg2022-cran"
+# 1. Setup workspace directories relative to the current project.
+# Derive the workspace from this script's location so it is portable.
+get_script_dir <- function() {
+  args <- commandArgs(trailingOnly = FALSE)
+  file_arg <- grep("^--file=", args, value = TRUE)
+  if (length(file_arg) > 0) {
+    return(normalizePath(dirname(sub("^--file=", "", file_arg))))
+  }
+  normalizePath(getwd())
+}
+workspace_dir <- normalizePath(file.path(get_script_dir(), ".."))
 raw_redatam_dir <- file.path(workspace_dir, "01_raw", "redatam")
 processed_dir <- file.path(workspace_dir, "02_processed")
 

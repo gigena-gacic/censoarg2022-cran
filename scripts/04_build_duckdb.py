@@ -1,9 +1,10 @@
 import duckdb
 import os
 import time
+from pathlib import Path
 
 def main():
-    workspace = r"c:\Users\jmeco\Dev\censoarg2022-cran"
+    workspace = str(Path(__file__).resolve().parent.parent)
     parquet_glob = os.path.join(workspace, "02_processed", "provincias", "*", "*_PO_VP.parquet").replace('\\', '/')
     output_dir = os.path.join(workspace, "03_geospatial").replace('\\', '/')
     
@@ -36,9 +37,11 @@ def main():
         ANY_VALUE(CAST(h24b_10 AS VARCHAR)) as h24b_10,
         ANY_VALUE(CAST(h24c_11 AS VARCHAR)) as h24c_11,
         ANY_VALUE(CAST(h13_10 AS VARCHAR)) as h13_10,
+        ANY_VALUE(CAST(h14_11 AS VARCHAR)) as h14_11,
         ANY_VALUE(CAST(h18_3 AS VARCHAR)) as h18_3,
         ANY_VALUE(CAST(h22_7 AS VARCHAR)) as h22_7,
-        ANY_VALUE(CAST(h20_5 AS VARCHAR)) as h20_5
+        ANY_VALUE(CAST(h20_5 AS VARCHAR)) as h20_5,
+        ANY_VALUE(CAST(h20_hacina_6 AS VARCHAR)) as h20_hacina_6
     FROM censo_base
     GROUP BY clave_hogar;
     """)
@@ -49,7 +52,8 @@ def main():
         clave_vivienda,
         ANY_VALUE(link_radio) as link_radio,
         ANY_VALUE(link_depto) as link_depto,
-        ANY_VALUE(CAST(v01_6 AS VARCHAR)) as v01_6
+        ANY_VALUE(CAST(v01_6 AS VARCHAR)) as v01_6,
+        ANY_VALUE(CAST(inmat_9 AS VARCHAR)) as inmat_9
     FROM censo_base
     GROUP BY clave_vivienda;
     """)
@@ -63,7 +67,7 @@ def main():
             t_p.POB_SIN_COBSAL, t_p.POB_0_14, t_p.POB_15_64, t_p.POB_65_MAS,
             t_p.POB_INDIGENA, t_p.POB_AFRO, t_p.POB_MIGRANTE_EXT,
             t_p.POB_4_17, t_p.POB_ASISTE_ESC, t_p.POB_25_MAS, t_p.POB_UNI_COMPLETA,
-            t_p.POB_14_MAS, t_p.POB_OCUPADA, t_p.POB_DESOCUPADA, t_p.POB_ASAL, t_p.POB_ASAL_INF,
+            t_p.POB_14_MAS, t_p.POB_OCUPADA, t_p.POB_DESOCUPADA, t_p.POB_ASAL, t_p.POB_ASAL_SIN_SD, t_p.POB_ASAL_INF,
             t_p.POB_PEA,
             
             -- Personas proporciones
@@ -113,16 +117,17 @@ def main():
                 SUM(CASE WHEN TRY_CAST(edad_1 AS INTEGER) >= 65 THEN 1 ELSE 0 END) AS POB_65_MAS,
                 SUM(CASE WHEN po_p22_27 IN ('1', 1) THEN 1 ELSE 0 END) AS POB_INDIGENA,
                 SUM(CASE WHEN po_p25_30 IN ('1', 1) THEN 1 ELSE 0 END) AS POB_AFRO,
-                SUM(CASE WHEN po_p12_13 IN ('2', 2) THEN 1 ELSE 0 END) AS POB_MIGRANTE_EXT,
+                SUM(CASE WHEN po_p13_18 IN ('3', 3) THEN 1 ELSE 0 END) AS POB_MIGRANTE_EXT,
                 SUM(CASE WHEN TRY_CAST(edad_1 AS INTEGER) BETWEEN 4 AND 17 THEN 1 ELSE 0 END) AS POB_4_17,
                 SUM(CASE WHEN po_p06_7 IN ('1', 1) AND TRY_CAST(edad_1 AS INTEGER) BETWEEN 4 AND 17 THEN 1 ELSE 0 END) AS POB_ASISTE_ESC,
                 SUM(CASE WHEN TRY_CAST(edad_1 AS INTEGER) >= 25 THEN 1 ELSE 0 END) AS POB_25_MAS,
-                SUM(CASE WHEN po_p10_11 IN ('7', '8', 7, 8) AND TRY_CAST(edad_1 AS INTEGER) >= 25 THEN 1 ELSE 0 END) AS POB_UNI_COMPLETA,
+                SUM(CASE WHEN po_p10_11 IN ('7', '8', 7, 8) AND po_p11_12 IN ('1', 1) AND TRY_CAST(edad_1 AS INTEGER) >= 25 THEN 1 ELSE 0 END) AS POB_UNI_COMPLETA,
                 SUM(CASE WHEN po_condact_32 IS NOT NULL THEN 1 ELSE 0 END) AS POB_14_MAS,
                 SUM(CASE WHEN po_condact_32 IN ('1', 1) THEN 1 ELSE 0 END) AS POB_OCUPADA,
                 SUM(CASE WHEN po_condact_32 IN ('2', 2) THEN 1 ELSE 0 END) AS POB_DESOCUPADA,
-                SUM(CASE WHEN po_p35_36 IN ('1', '2', '3', 1, 2, 3) THEN 1 ELSE 0 END) AS POB_ASAL,
-                SUM(CASE WHEN po_p35_36 IN ('2', 2) THEN 1 ELSE 0 END) AS POB_ASAL_INF,
+                SUM(CASE WHEN po_p30_34 IN ('1', '2', 1, 2) THEN 1 ELSE 0 END) AS POB_ASAL,
+                SUM(CASE WHEN po_p30_34 IN ('2', 2) THEN 1 ELSE 0 END) AS POB_ASAL_SIN_SD,
+                SUM(CASE WHEN po_p30_34 IN ('1', '2', 1, 2) AND po_descapor_35 IN ('3', 3) THEN 1 ELSE 0 END) AS POB_ASAL_INF,
                 SUM(CASE WHEN po_condact_32 IN ('1', '2', 1, 2) THEN 1 ELSE 0 END) AS POB_PEA
             FROM censo_base
             GROUP BY {level}
@@ -138,19 +143,19 @@ def main():
                 SUM(CASE WHEN h24a_9 IN ('1', 1) THEN 1 ELSE 0 END) AS HOG_INTERNET,
                 SUM(CASE WHEN h24b_10 IN ('1', 1) THEN 1 ELSE 0 END) AS HOG_CELULAR,
                 SUM(CASE WHEN h24c_11 IN ('1', 1) THEN 1 ELSE 0 END) AS HOG_COMPU,
-                SUM(CASE WHEN h13_10 IN ('1', 1) THEN 1 ELSE 0 END) AS HOG_AGUA_RED,
+                SUM(CASE WHEN h14_11 IN ('1', 1) THEN 1 ELSE 0 END) AS HOG_AGUA_RED,
                 SUM(CASE WHEN h18_3 IN ('1', 1) THEN 1 ELSE 0 END) AS HOG_CLOACA,
                 SUM(CASE WHEN h22_7 IN ('1', 1) THEN 1 ELSE 0 END) AS HOG_PROPIETARIO,
                 SUM(CASE WHEN h22_7 IN ('2', 2) THEN 1 ELSE 0 END) AS HOG_INQUILINO,
-                SUM(CASE WHEN h20_5 IN ('4', '5', '6', 4, 5, 6) THEN 1 ELSE 0 END) AS HOG_HACINAMIENTO
+                SUM(CASE WHEN h20_hacina_6 IN ('5', '6', 5, 6) THEN 1 ELSE 0 END) AS HOG_HACINAMIENTO
             FROM hogares_base
             GROUP BY {level}
         ) t_h ON t_p.{level} = t_h.{level}
         LEFT JOIN (
             SELECT {level},
-                COUNT(*) AS VIV_TOT,
-                SUM(CASE WHEN v01_6 IN ('6', '7', 6, 7) THEN 1 ELSE 0 END) AS VIV_PRECARIAS
-            FROM viviendas_base
+            COUNT(*) AS VIV_TOT,
+            SUM(CASE WHEN v01_6 IN ('2', '3', '5', '6', '7', 2, 3, 5, 6, 7) OR inmat_9 IN ('4', 4) THEN 1 ELSE 0 END) AS VIV_PRECARIAS
+        FROM viviendas_base
             GROUP BY {level}
         ) t_v ON t_p.{level} = t_v.{level}
         """

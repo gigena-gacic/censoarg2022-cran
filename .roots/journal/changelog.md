@@ -31,3 +31,11 @@
   - Los Tooltips informan dinámicamente sobre qué Cuadrante Matemático cae la Unidad Geográfica actual.
 - **Hotspots de Burbujas Fix**:
   - MapLibre GL dibujaba un círculo de burbuja proporcional *por cada vértice* del polígono. Se arregló introduciendo un proceso con Turf.js para calcular el centroide dinámicamente y asignar las burbujas a una fuente `GeoJSON` de tipo Point.
+- **Topología Geográfica (Fix)**:
+  - Se cambió la estrategia de preprocesamiento espacial en `generar_visor.py` de `INNER JOIN` a `LEFT JOIN`. Esto previene la eliminación de polígonos que no tienen registros censales (ej. áreas despobladas, industriales), evitando "huecos" visuales en el visor, mostrándolos correctamente como "sin dato".
+
+### Pendiente / Next Steps (TO-DO & Nuevas Ideas)
+- [ ] **Investigación de Datos Faltantes**: Usar agentes investigadores para parsear los diccionarios y el REDATAM source para encontrar por qué faltan algunos identificadores que arrojan "0" o null.
+- [ ] **Backend Dinámico (API)**: Empezar a planificar la transición de la carga local de JSON estáticos hacia la API de Supabase / FastAPI con *Vector Tiles* (MVT) para mejorar la escalabilidad y los tiempos de carga en navegadores de bajo rendimiento.
+- [ ] **Buscador Inverso**: Implementar funcionalidad para que, al clickear un polígono en el mapa, el dashboard no solo muestre la información cruda, sino que resalte qué tan arriba o abajo está respecto a la jurisdicción (percentil relativo).
+- [ ] **Exportación de Insights**: Agregar funcionalidad para exportar la vista actual (mapa + panel) a PDF o PNG para que el analista gubernamental pueda adjuntarlo directamente a informes de política pública.

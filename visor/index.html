@@ -4,10 +4,12 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Censo Nacional 2022 — Visor Estático</title>
+<link rel="icon" href="data:," />
 <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="https://unpkg.com/simple-statistics@7.8.3/dist/simple-statistics.min.js"></script>
 <script src="https://unpkg.com/@turf/turf@6.5.0/turf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <style>
   html, body { margin: 0; height: 100%; font-family: system-ui, sans-serif; }
   #map { position: absolute; inset: 0; }
@@ -70,31 +72,21 @@
   <hr>
   <div class="grupo">Indicador Sociodemográfico</div>
   <select id="indicador" style="width: 100%; margin-top: 4px;"></select>
-  <div style="margin-top: 8px; font-size: 12px; display: flex; gap: 10px;">
-    <label style="cursor:pointer"><input type="radio" name="modo" value="rel" checked> % Relativo</label>
-    <label style="cursor:pointer"><input type="radio" name="modo" value="abs"> Absoluto</label>
-  </div>
   
   <div class="grupo" style="margin-top: 12px;">Clasificación Cartográfica</div>
-  <select id="clasificacion" style="width: 100%; margin-top: 4px;">
-    <option value="jenks" selected>Natural Breaks - Jenks (5 Clases)</option>
-    <option value="cuantiles">Cuantiles (5 Clases)</option>
-    <option value="continuo">Continuo (Suave)</option>
-  </select>
+    <select id="clasificacion" style="flex:1">
+      <option value="jenks">Cortes Naturales (Jenks)</option>
+      <option value="cuantiles" selected>Cuantiles</option>
+      <option value="continuo">Continuo</option>
+    </select>
 
   <div class="grupo" style="margin-top: 12px;">Buscador de Jurisdicción</div>
   <input type="text" id="buscador-dpto" list="dptos-list" placeholder="Todo el país (escribí para buscar)" style="width: 100%; box-sizing: border-box; margin-top: 4px; padding: 4px 6px; font-size: 12px; border: 1px solid #ccc; border-radius: 4px;">
   <datalist id="dptos-list"></datalist>
 
-  <div class="grupo" style="margin-top: 12px;">Hotspot (Cruce Bivariable)</div>
-  <div style="font-size:12px; margin-top:4px;">
-    <select id="hotspot-var" style="width: 100%; margin-bottom: 4px;">
-      <option value="">Ninguno</option>
-    </select>
-    <div style="display:flex; align-items:center; gap:6px;">
-      <select id="hotspot-op" style="width: 40px;"><option value=">">&gt;</option><option value="<">&lt;</option></select>
-      <input type="number" id="hotspot-val" style="width: calc(100% - 46px);" placeholder="Valor umbral">
-    </div>
+  <div class="grupo" style="margin-top: 8px;">Hotspot (Burbujas Proporcionales)</div>
+  <div style="display:flex; gap:4px;">
+    <select id="hotspot-var" style="flex:1"><option value="">Ninguno</option></select>
   </div>
 
   <div id="leyenda" style="margin-top:8px"></div>
@@ -105,14 +97,45 @@
   <div class="muted">Desarrollado en Maplibre GL JS.<br>Cálculo de quintiles en GPU (percentil 5 al 95).<br>Gris claro = sin dato o NA.</div>
 </div>
 
-<div id="panel-resumen">
-  <button class="btn-close" onclick="$('panel-resumen').style.display='none'">×</button>
-  <h2 id="resumen-titulo">Ficha Resumen</h2>
-  <div id="resumen-extra" class="muted" style="margin-bottom:8px;"></div>
-  <table class="table-resumen">
-    <tbody id="resumen-body"></tbody>
-  </table>
-  <button class="btn-print" onclick="window.print()">Imprimir / Exportar PDF</button>
+<!-- DASHBOARD EJECUTIVO -->
+<div id="dashboard-ejecutivo" class="panel" style="top: 12px; right: 12px; left: auto; width: 400px; max-height: calc(100% - 48px);">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+    <h2 style="font-size: 15px; margin: 0; color: #1a73e8;">Dashboard Ejecutivo</h2>
+    <button class="btn-close" onclick="$('dashboard-ejecutivo').style.display='none'" style="margin-top:-8px">×</button>
+  </div>
+  
+  <div id="dash-stats" style="display: flex; gap: 10px; margin-bottom: 12px;">
+    <div style="flex: 1; background: #f8f9fa; padding: 8px; border-radius: 4px; text-align: center;">
+      <div style="font-size: 11px; color: #666;">Promedio (Visible)</div>
+      <div id="dash-avg" style="font-size: 16px; font-weight: bold; color: #111;">-</div>
+    </div>
+    <div style="flex: 1; background: #f8f9fa; padding: 8px; border-radius: 4px; text-align: center;">
+      <div style="font-size: 11px; color: #666;">Mediana (Visible)</div>
+      <div id="dash-median" style="font-size: 16px; font-weight: bold; color: #111;">-</div>
+    </div>
+  </div>
+
+  <div style="display: flex; gap: 12px; margin-bottom: 12px; font-size: 12px;">
+    <div style="flex: 1;">
+      <div class="grupo" style="margin-top:0">Top 5 (Pantalla)</div>
+      <ol id="dash-top5" style="margin: 4px 0 0; padding-left: 20px; color: #d73027; line-height: 1.3"></ol>
+    </div>
+    <div style="flex: 1;">
+      <div class="grupo" style="margin-top:0">Bottom 5 (Pantalla)</div>
+      <ol id="dash-bottom5" style="margin: 4px 0 0; padding-left: 20px; color: #1a9850; line-height: 1.3"></ol>
+    </div>
+  </div>
+
+  <div class="grupo">Distribución de Frecuencias (Visible)</div>
+  <div style="position: relative; height: 180px; width: 100%; margin-bottom: 8px;">
+    <canvas id="chart-hist"></canvas>
+  </div>
+
+  <hr>
+  <div class="grupo">Metadatos del Indicador</div>
+  <div id="dash-insights" style="font-size: 11px; color: #444; background: #eef2f5; padding: 8px; border-radius: 4px; font-style: italic; min-height: 40px; margin-top: 4px;">
+    Cargando metadatos...
+  </div>
 </div>
 
 <script>
@@ -136,6 +159,8 @@ const map = new maplibregl.Map({
 
 let manifest, capaActiva = null, indicadorId = null;
 const cache = {};   // id de capa -> geojson ya bajado
+let chartInstance = null;
+let insightsData = null;
 
 const $ = (id) => document.getElementById(id);
 
@@ -159,14 +184,11 @@ async function init() {
     cont.appendChild(t); cont.appendChild(fila);
   }
 
-  $("indicador").onchange = () => { indicadorId = $("indicador").value; updateModos(); pintar(); };
+  $("indicador").onchange = () => { indicadorId = $("indicador").value; pintar(); };
   $("clasificacion").onchange = pintar;
-  document.querySelectorAll('input[name="modo"]').forEach(r => r.onchange = pintar);
 
   $("buscador-dpto").onchange = () => { applyFilters(); flyToDpto(); };
   $("hotspot-var").onchange = applyFilters;
-  $("hotspot-op").onchange = applyFilters;
-  $("hotspot-val").oninput = applyFilters;
 
   // Pre-cargar departamentos para el buscador
   const deptoMeta = manifest.capas.find(c => c.id === "departamentos");
@@ -191,6 +213,28 @@ async function init() {
   await map.once("load");
   const inicial = manifest.capas.find((c) => c.carga === "auto");
   if (inicial) activar(inicial);
+
+  // Load metadata
+  fetch("datos/diccionario_frontend.json").then(r => r.json()).then(data => {
+    insightsData = data;
+    if (capaActiva) activar(capaActiva); // reload titles
+    updateInsights();
+  }).catch(e => {
+    $("dash-insights").innerHTML = "No se encontraron metadatos de los indicadores. Esperando a los agentes...";
+  });
+
+  // Render dashboard when map stops moving
+  map.on("moveend", updateDashboard);
+}
+
+function updateInsights() {
+  if (!insightsData || !indicadorId) return;
+  const data = insightsData[indicadorId];
+  if (data && data.descripcion) {
+      $("dash-insights").innerHTML = data.descripcion;
+  } else {
+      $("dash-insights").innerHTML = "Sin descripción disponible para este indicador.";
+  }
 }
 
 async function activar(capa) {
@@ -208,27 +252,29 @@ async function activar(capa) {
   }
   if (capaActiva.id !== capa.id) return;   // el usuario cambio mientras bajaba
 
-  // selector de indicadores de ESTA capa
   const sel = $("indicador");
   const hs = $("hotspot-var");
   sel.innerHTML = "";
   hs.innerHTML = '<option value="">Ninguno</option>';
   capa.indicadores.forEach((ind) => {
-    const op = document.createElement("option");
-    op.value = ind.id; op.textContent = ind.titulo; sel.appendChild(op);
+    const niceTitle = (insightsData && insightsData[ind.id] && insightsData[ind.id].titulo) ? insightsData[ind.id].titulo : ind.titulo;
     
-    if (ind.abs) { const o = document.createElement("option"); o.value = ind.abs; o.textContent = ind.titulo + " (Abs)"; hs.appendChild(o); }
-    if (ind.rel) { const o = document.createElement("option"); o.value = ind.rel; o.textContent = ind.titulo + " (%)"; hs.appendChild(o); }
+    const op = document.createElement("option");
+    op.value = ind.id; op.textContent = niceTitle; sel.appendChild(op);
+    
+    if (ind.abs) { 
+        const niceAbs = (insightsData && insightsData[ind.abs] && insightsData[ind.abs].titulo) ? insightsData[ind.abs].titulo : niceTitle;
+        const o = document.createElement("option"); o.value = ind.abs; o.textContent = niceAbs + " (Abs)"; hs.appendChild(o); 
+    }
   });
   if (![...sel.options].some((o) => o.value === indicadorId)) {
       indicadorId = capa.indicadores[0].id;
   }
   sel.value = indicadorId;
-  updateModos();
 
   const gj = cache[capa.id];
   if (map.getSource("capa")) {
-    ["capa-fill", "capa-line"].forEach((l) => map.getLayer(l) && map.removeLayer(l));
+    ["capa-fill", "capa-line", "capa-bubble"].forEach((l) => map.getLayer(l) && map.removeLayer(l));
     map.removeSource("capa");
   }
   map.addSource("capa", { type: "geojson", data: gj });
@@ -237,30 +283,16 @@ async function activar(capa) {
     paint: { "fill-color": manifest.na_color, "fill-opacity": 0.8 } });
   map.addLayer({ id: "capa-line", type: "line", source: "capa",
     paint: { "line-color": "#ffffff", "line-width": 0.5, "line-opacity": 0.5 } });
+  map.addLayer({ id: "capa-bubble", type: "circle", source: "capa",
+    layout: { "visibility": "none" },
+    paint: { "circle-radius": 0, "circle-color": "#ffffff", "circle-opacity": 0.7, "circle-stroke-color": "#000", "circle-stroke-width": 1 } });
 
   $("estado").textContent = "";
   $("meta").textContent = `${gj.features.length.toLocaleString()} unidades espaciales`;
   pintar();
 }
 
-function updateModos() {
-  if (!capaActiva) return;
-  const ind = capaActiva.indicadores.find((i) => i.id === indicadorId) || capaActiva.indicadores[0];
-  const relRadio = document.querySelector('input[value="rel"]');
-  const absRadio = document.querySelector('input[value="abs"]');
-  
-  relRadio.disabled = !ind.rel;
-  absRadio.disabled = !ind.abs;
-  
-  const currentMode = document.querySelector('input[name="modo"]:checked').value;
-  if (currentMode === "rel" && !ind.rel) absRadio.checked = true;
-  if (currentMode === "abs" && !ind.abs) relRadio.checked = true;
-}
-
 function getColId(ind) {
-  const mode = document.querySelector('input[name="modo"]:checked').value;
-  if (mode === "rel" && ind.rel) return ind.rel;
-  if (mode === "abs" && ind.abs) return ind.abs;
   return ind.rel || ind.abs;
 }
 
@@ -319,15 +351,20 @@ function colorPct(ind, leg) {
       
       cortes = Array.from(new Set(cortes)).sort((a,b) => a-b);
       
+      let html = "";
+      let prevVal = vals[0];
+
+      if (cortes.length <= 1) {
+          leg.innerHTML = `<div class="leg"><span class="sw" style="background:${base}"></span>${fmt(prevVal)}</div>`;
+          return ["case", ["==", ["typeof", ["get", colId]], "number"], base, manifest.na_color];
+      }
+
       const colores = cortes.map((_, i) => {
-          if (cortes.length === 1) return base;
           const t = i / (cortes.length - 1);
           return mezclar(base, 0.9 - (0.9 * t));
       });
       
       let expr = ["step", ["get", colId]];
-      let html = "";
-      let prevVal = vals[0];
       
       for (let i = 0; i < cortes.length; i++) {
           if (i === 0) {
@@ -362,6 +399,110 @@ function pintar() {
   const expr = colorPct(ind, leg);
   map.setPaintProperty("capa-fill", "fill-color", expr);
   applyFilters();
+  updateDashboard();
+  updateInsights();
+}
+
+function updateDashboard() {
+  if (!capaActiva) return;
+  const ind = indicadorActual();
+  const colId = getColId(ind);
+  const isRel = colId.startsWith("PROP_") || colId.startsWith("TASA_");
+  const fmt = (n) => (typeof n === "number" ? (isRel ? n.toFixed(1) + "%" : Math.round(n).toLocaleString("es-AR")) : "—");
+
+  // Get visible features
+  const features = map.queryRenderedFeatures({ layers: ["capa-fill"] });
+  
+  // Use a Set to avoid duplicates (queryRenderedFeatures returns duplicates if they cross tile boundaries)
+  const unique = new Map();
+  features.forEach(f => {
+    if (f.properties && typeof f.properties[colId] === "number") {
+      // Use id_dpto or nom as unique identifier depending on the layer
+      const uid = f.properties.link_radio || f.properties.id_dpto || f.properties.nom;
+      unique.set(uid, f.properties);
+    }
+  });
+
+  const vals = Array.from(unique.values()).map(p => p[colId]).filter(v => typeof v === "number" && isFinite(v));
+  if (vals.length === 0) {
+    $("dash-avg").textContent = "-";
+    $("dash-median").textContent = "-";
+    $("dash-top5").innerHTML = "";
+    $("dash-bottom5").innerHTML = "";
+    if (chartInstance) chartInstance.destroy();
+    return;
+  }
+
+  // Stats
+  vals.sort((a,b) => a-b);
+  const avg = ss.mean(vals);
+  const median = ss.median(vals);
+  $("dash-avg").textContent = fmt(avg);
+  $("dash-median").textContent = fmt(median);
+
+  // Top / Bottom
+  const sortedProps = Array.from(unique.values()).sort((a,b) => b[colId] - a[colId]);
+  
+  const renderList = (items) => items.map(p => {
+    const label = (p.nom || "Radio").slice(0,25) + (p.nom?.length>25?"...":"");
+    return `<li><span title="${p.nom}">${label}</span>: <b>${fmt(p[colId])}</b></li>`;
+  }).join("");
+
+  $("dash-top5").innerHTML = renderList(sortedProps.slice(0, 5));
+  $("dash-bottom5").innerHTML = renderList(sortedProps.slice(-5).reverse()); // Reverse to show the absolute minimums first
+
+  // Histogram Chart
+  renderChart(vals, ind.titulo + (isRel ? " (%)" : " (Abs)"));
+}
+
+function renderChart(data, labelStr) {
+  const ctx = document.getElementById('chart-hist').getContext('2d');
+  
+  // Generate bins for histogram (e.g., 10 bins)
+  const min = data[0];
+  const max = data[data.length-1];
+  const binCount = 10;
+  const binSize = (max - min) / binCount;
+  
+  const bins = Array(binCount).fill(0);
+  const labels = [];
+  
+  for (let i = 0; i < binCount; i++) {
+    const bMin = min + (i * binSize);
+    const bMax = i === binCount - 1 ? max : min + ((i + 1) * binSize);
+    labels.push(`${bMin.toFixed(1)} - ${bMax.toFixed(1)}`);
+  }
+
+  data.forEach(val => {
+    let idx = Math.floor((val - min) / binSize);
+    if (idx >= binCount) idx = binCount - 1; // edge case for exact max value
+    bins[idx]++;
+  });
+
+  if (chartInstance) chartInstance.destroy();
+
+  chartInstance = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: labels,
+      datasets: [{
+        label: 'Frecuencia (Áreas)',
+        data: bins,
+        backgroundColor: '#1a73e888',
+        borderColor: '#1a73e8',
+        borderWidth: 1
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { font: { size: 9 }, maxRotation: 45, minRotation: 45 } },
+        y: { beginAtZero: true, ticks: { font: { size: 9 } } }
+      }
+    }
+  });
 }
 
 function applyFilters() {
@@ -369,8 +510,6 @@ function applyFilters() {
   const inputVal = $("buscador-dpto").value;
   const dptoId = window.dptoIdMap[inputVal] || "";
   const hsVar = $("hotspot-var").value;
-  const hsOp = $("hotspot-op").value;
-  const hsVal = parseFloat($("hotspot-val").value);
 
   let opExpr = ["all"];
   
@@ -378,16 +517,30 @@ function applyFilters() {
       opExpr.push(["==", ["get", "id_dpto"], dptoId]);
   }
   
-  if (hsVar && !isNaN(hsVal)) {
-      opExpr.push([hsOp, ["get", hsVar], hsVal]);
-  }
-
   if (opExpr.length === 1) {
       map.setPaintProperty("capa-fill", "fill-opacity", 0.8);
       map.setPaintProperty("capa-line", "line-opacity", 0.5);
   } else {
       map.setPaintProperty("capa-fill", "fill-opacity", ["case", opExpr, 0.9, 0.05]);
       map.setPaintProperty("capa-line", "line-opacity", ["case", opExpr, 0.8, 0.02]);
+  }
+
+  // Hotspot Bubble Logic
+  if (hsVar) {
+      const vals = cache[capaActiva.id].features
+          .map((f) => f.properties[hsVar])
+          .filter((v) => typeof v === "number");
+      if (vals.length > 0) {
+          const maxVal = Math.max(...vals);
+          map.setLayoutProperty("capa-bubble", "visibility", "visible");
+          map.setPaintProperty("capa-bubble", "circle-radius", [
+              "interpolate", ["linear"], ["get", hsVar],
+              0, 2,
+              maxVal, 30
+          ]);
+      }
+  } else {
+      map.setLayoutProperty("capa-bubble", "visibility", "none");
   }
 }
 
@@ -412,10 +565,12 @@ function muestra(e) {
   const fmt = (n) => (typeof n === "number" ? n.toLocaleString("es-AR") : n);
   const isRel = colId.startsWith("PROP_");
   
+  const tipTitle = (insightsData && insightsData[ind.id] && insightsData[ind.id].titulo) ? insightsData[ind.id].titulo : ind.titulo;
+  
   let html = `<b>${p.nom ?? "—"}</b><br>`;
   if (p.extra) html += `<span class="muted" style="color:#ccc">${p.extra}</span><br>`;
   html += `<hr style="margin:4px 0;border-color:#555">`;
-  html += `<b>${ind.titulo} ${isRel ? "(%)" : "(Abs)"}:</b> ${val != null ? fmt(val) + (isRel ? "%" : "") : "sin dato"}<br>`;
+  html += `<b>${tipTitle} ${isRel ? "(%)" : "(Abs)"}:</b> ${val != null ? fmt(val) + (isRel ? "%" : "") : "sin dato"}<br>`;
   
   if (ind.id !== "pob_tot" && p.POB_TOT != null) {
       html += `Población total: ${fmt(p.POB_TOT)}`;
@@ -429,34 +584,7 @@ function muestra(e) {
 map.on("mousemove", "capa-fill", muestra);
 map.on("mouseleave", "capa-fill", () => (tip.style.display = "none"));
 
-// Ficha Resumen Click
-map.on("click", "capa-fill", (e) => {
-  const p = e.features[0].properties;
-  $("panel-resumen").style.display = "block";
-  $("resumen-titulo").textContent = p.nom ?? "Unidad Censal";
-  $("resumen-extra").textContent = p.extra ?? "";
-  
-  const tbody = $("resumen-body");
-  tbody.innerHTML = "";
-  capaActiva.indicadores.forEach(ind => {
-      const valAbs = ind.abs ? p[ind.abs] : null;
-      const valRel = ind.rel ? p[ind.rel] : null;
-      if (valAbs == null && valRel == null) return;
-      
-      const tr = document.createElement("tr");
-      const fmt = (n, isRel) => (typeof n === "number" ? (isRel ? n.toFixed(1)+"%" : n.toLocaleString("es-AR")) : "—");
-      
-      let valHtml = "";
-      if (valAbs != null) valHtml += fmt(valAbs, false);
-      if (valRel != null) {
-          if (valAbs != null) valHtml += " <span class='muted' style='color:#bbb'>|</span> ";
-          valHtml += fmt(valRel, true);
-      }
-      
-      tr.innerHTML = `<th>${ind.titulo}</th><td>${valHtml}</td>`;
-      tbody.appendChild(tr);
-  });
-});
+// Ficha Resumen Click -> Reemplazado por Dashboard interactivo
 map.on("mouseenter", "capa-fill", () => map.getCanvas().style.cursor = 'pointer');
 map.on("mouseleave", "capa-fill", () => map.getCanvas().style.cursor = '');
 

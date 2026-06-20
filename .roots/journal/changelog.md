@@ -16,4 +16,18 @@
   - Se resolvió un bug crítico de inicialización (`updateModos is not defined`) que causaba una caída en cascada de las dependencias de capas en MapLibre.
 
 ### Pendiente / Next Steps
-- Implementar **Modo Bivariable** con Matriz de Colores 3x3 y Scatter Plot en el Dashboard.
+- Explorar detección automática de sesgos en la distribución de variables y aplicación de transformaciones logarítmicas.
+
+## [2026-06-20] - Implementación Bivariada Cartográfica y Dashboard
+
+### Añadido / Modificado
+- **Modo Bivariable**:
+  - Se habilitó la capacidad de cruzar dos indicadores sociodemográficos en la misma vista ("Eje X" y "Eje Y").
+  - El motor de color `pintar()` bifurca ahora hacia `colorBivariado()` cuando el modo está activo, mapeando los colores contra una matriz de cuantiles (terciles) de 3x3.
+  - La leyenda de colores se modificó para ser un componente de matriz interactiva 2D (Cyans y Magentas).
+- **Dashboard y Tooltips**:
+  - Al estar en Modo Bivariado, el histograma se reemplaza por un `Scatter Plot` (`Chart.js`) interactivo.
+  - Se agregó el cálculo en tiempo real de la Correlación de Pearson y su magnitud de fuerza (Fuerte, Moderada, Débil).
+  - Los Tooltips informan dinámicamente sobre qué Cuadrante Matemático cae la Unidad Geográfica actual.
+- **Hotspots de Burbujas Fix**:
+  - MapLibre GL dibujaba un círculo de burbuja proporcional *por cada vértice* del polígono. Se arregló introduciendo un proceso con Turf.js para calcular el centroide dinámicamente y asignar las burbujas a una fuente `GeoJSON` de tipo Point.

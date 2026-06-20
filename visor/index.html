@@ -70,8 +70,21 @@
   <h1>Censo Nacional 2022</h1>
   <div id="capas"></div>
   <hr>
-  <div class="grupo">Indicador Sociodemográfico</div>
+  <div class="grupo" style="display:flex; justify-content:space-between; align-items:center;">
+    <span>Modo de Análisis</span>
+    <select id="modo-analisis" style="width:110px;">
+      <option value="simple" selected>Simple</option>
+      <option value="bivariado">Bivariado</option>
+    </select>
+  </div>
+  <hr>
+  <div id="lbl-ind-x" class="grupo">Indicador Sociodemográfico</div>
   <select id="indicador" style="width: 100%; margin-top: 4px;"></select>
+  
+  <div id="container-ind-y" style="display:none;">
+    <div class="grupo" style="margin-top: 8px;">Eje Y (Color Secundario)</div>
+    <select id="indicador-y" style="width: 100%; margin-top: 4px;"></select>
+  </div>
   
   <div class="grupo" style="margin-top: 12px;">Clasificación Cartográfica</div>
     <select id="clasificacion" style="flex:1">
@@ -84,9 +97,11 @@
   <input type="text" id="buscador-dpto" list="dptos-list" placeholder="Todo el país (escribí para buscar)" style="width: 100%; box-sizing: border-box; margin-top: 4px; padding: 4px 6px; font-size: 12px; border: 1px solid #ccc; border-radius: 4px;">
   <datalist id="dptos-list"></datalist>
 
-  <div class="grupo" style="margin-top: 8px;">Hotspot (Burbujas Proporcionales)</div>
-  <div style="display:flex; gap:4px;">
-    <select id="hotspot-var" style="flex:1"><option value="">Ninguno</option></select>
+  <div id="container-hotspot">
+    <div class="grupo" style="margin-top: 8px;">Hotspot (Burbujas Proporcionales)</div>
+    <div style="display:flex; gap:4px;">
+      <select id="hotspot-var" style="flex:1"><option value="">Ninguno</option></select>
+    </div>
   </div>
 
   <div id="leyenda" style="margin-top:8px"></div>
@@ -115,7 +130,7 @@
     </div>
   </div>
 
-  <div style="display: flex; gap: 12px; margin-bottom: 12px; font-size: 12px;">
+  <div id="dash-lists-container" style="display: flex; gap: 12px; margin-bottom: 12px; font-size: 12px;">
     <div style="flex: 1;">
       <div class="grupo" style="margin-top:0">Top 5 (Pantalla)</div>
       <ol id="dash-top5" style="margin: 4px 0 0; padding-left: 20px; color: #d73027; line-height: 1.3"></ol>
@@ -184,8 +199,26 @@ async function init() {
     cont.appendChild(t); cont.appendChild(fila);
   }
 
-  $("indicador").onchange = () => { indicadorId = $("indicador").value; pintar(); };
+  $("indicador").onchange = () => { indicadorId = $("indicador").value; updateInsights(); pintar(); };
   $("clasificacion").onchange = pintar;
+  $("modo-analisis").onchange = () => {
+    const modo = $("modo-analisis").value;
+    if (modo === "bivariado") {
+      $("lbl-ind-x").textContent = "Eje X (Color Base)";
+      $("container-ind-y").style.display = "block";
+      $("container-hotspot").style.display = "none";
+      if ($("indicador").value === $("indicador-y").value && $("indicador-y").options.length > 1) {
+          $("indicador-y").selectedIndex = 1;
+      }
+    } else {
+      $("lbl-ind-x").textContent = "Indicador Sociodemográfico";
+      $("container-ind-y").style.display = "none";
+      $("container-hotspot").style.display = "block";
+    }
+    updateInsights();
+    pintar();
+  };
+  $("indicador-y").onchange = () => { updateInsights(); pintar(); };
 
   $("buscador-dpto").onchange = () => { applyFilters(); flyToDpto(); };
   $("hotspot-var").onchange = applyFilters;
@@ -229,11 +262,21 @@ async function init() {
 
 function updateInsights() {
   if (!insightsData || !indicadorId) return;
-  const data = insightsData[indicadorId];
-  if (data && data.descripcion) {
-      $("dash-insights").innerHTML = data.descripcion;
+  const modo = $("modo-analisis").value;
+  const dataX = insightsData[indicadorId];
+  
+  if (modo === "bivariado") {
+      const yId = $("indicador-y").value;
+      const dataY = insightsData[yId];
+      let html = `<b>Eje X:</b> ${dataX?.descripcion || "Sin descripción."}<br><br>`;
+      html += `<b>Eje Y:</b> ${dataY?.descripcion || "Sin descripción."}`;
+      $("dash-insights").innerHTML = html;
   } else {
-      $("dash-insights").innerHTML = "Sin descripción disponible para este indicador.";
+      if (dataX && dataX.descripcion) {
+          $("dash-insights").innerHTML = dataX.descripcion;
+      } else {
+          $("dash-insights").innerHTML = "Sin descripción disponible para este indicador.";
+      }
   }
 }
 
@@ -253,14 +296,19 @@ async function activar(capa) {
   if (capaActiva.id !== capa.id) return;   // el usuario cambio mientras bajaba
 
   const sel = $("indicador");
+  const selY = $("indicador-y");
   const hs = $("hotspot-var");
   sel.innerHTML = "";
+  selY.innerHTML = "";
   hs.innerHTML = '<option value="">Ninguno</option>';
   capa.indicadores.forEach((ind) => {
     const niceTitle = (insightsData && insightsData[ind.id] && insightsData[ind.id].titulo) ? insightsData[ind.id].titulo : ind.titulo;
     
     const op = document.createElement("option");
     op.value = ind.id; op.textContent = niceTitle; sel.appendChild(op);
+    
+    const opY = document.createElement("option");
+    opY.value = ind.id; opY.textContent = niceTitle; selY.appendChild(opY);
     
     if (ind.abs) { 
         const niceAbs = (insightsData && insightsData[ind.abs] && insightsData[ind.abs].titulo) ? insightsData[ind.abs].titulo : niceTitle;
@@ -271,19 +319,37 @@ async function activar(capa) {
       indicadorId = capa.indicadores[0].id;
   }
   sel.value = indicadorId;
+  // Initialize Y gracefully
+  let indicadorYId = selY.options.length > 1 ? selY.options[1].value : selY.options[0].value;
+  selY.value = indicadorYId;
 
   const gj = cache[capa.id];
+  
+  // Calcular centroides para las burbujas (1 punto por polígono)
+  const centroides = {
+      type: "FeatureCollection",
+      features: gj.features.map(f => {
+          try {
+              const c = turf.centroid(f);
+              c.properties = f.properties;
+              return c;
+          } catch(e) { return null; }
+      }).filter(f => f !== null)
+  };
+
   if (map.getSource("capa")) {
     ["capa-fill", "capa-line", "capa-bubble"].forEach((l) => map.getLayer(l) && map.removeLayer(l));
     map.removeSource("capa");
+    if (map.getSource("capa-cent")) map.removeSource("capa-cent");
   }
   map.addSource("capa", { type: "geojson", data: gj });
+  map.addSource("capa-cent", { type: "geojson", data: centroides });
   
   map.addLayer({ id: "capa-fill", type: "fill", source: "capa",
     paint: { "fill-color": manifest.na_color, "fill-opacity": 0.8 } });
   map.addLayer({ id: "capa-line", type: "line", source: "capa",
     paint: { "line-color": "#ffffff", "line-width": 0.5, "line-opacity": 0.5 } });
-  map.addLayer({ id: "capa-bubble", type: "circle", source: "capa",
+  map.addLayer({ id: "capa-bubble", type: "circle", source: "capa-cent",
     layout: { "visibility": "none" },
     paint: { "circle-radius": 0, "circle-color": "#ffffff", "circle-opacity": 0.7, "circle-stroke-color": "#000", "circle-stroke-width": 1 } });
 
@@ -298,6 +364,77 @@ function getColId(ind) {
 
 function indicadorActual() {
   return capaActiva.indicadores.find((i) => i.id === indicadorId) || capaActiva.indicadores[0];
+}
+
+function indicadorYActual() {
+  const yId = $("indicador-y").value;
+  return capaActiva.indicadores.find((i) => i.id === yId) || capaActiva.indicadores[0];
+}
+
+function colorBivariado(indX, indY, leg) {
+  const colX = getColId(indX);
+  const colY = getColId(indY);
+  
+  const rawX = cache[capaActiva.id].features.map((f) => f.properties[colX]).filter((v) => typeof v === "number" && isFinite(v));
+  const rawY = cache[capaActiva.id].features.map((f) => f.properties[colY]).filter((v) => typeof v === "number" && isFinite(v));
+  
+  if (rawX.length === 0 || rawY.length === 0) return manifest.na_color;
+
+  const getTertiles = (vals) => {
+    const sorted = [...vals].sort((a,b) => a-b);
+    return [ss.quantileSorted(sorted, 0.3333) || 0, ss.quantileSorted(sorted, 0.6666) || 0];
+  };
+
+  const tX = getTertiles(rawX);
+  const tY = getTertiles(rawY);
+  window.lastTertiles = { tX, tY };
+
+  const palette = [
+    ["#e8e8e8", "#ace4e4", "#5ac8c8"], // Y1 (low)
+    ["#dfb0d6", "#a5add3", "#5698b9"], // Y2 (med)
+    ["#be64ac", "#8c62aa", "#3b4994"]  // Y3 (high)
+  ];
+
+  const shortName = (t) => t.split(' ')[0].substring(0,12);
+  const gridColors = [ ...palette[2], ...palette[1], ...palette[0] ];
+  
+  leg.innerHTML = `
+    <div style="display:flex; align-items:center; margin-top:12px; gap:8px; justify-content:center;">
+      <div style="font-size:10px; font-weight:bold; writing-mode: vertical-rl; transform: rotate(180deg); text-align:center;">
+        ${shortName(indY.titulo)} (Y) ➔
+      </div>
+      <div>
+        <div style="display:grid; grid-template-columns: repeat(3, 24px); grid-template-rows: repeat(3, 24px); gap:1px;">
+          ${gridColors.map(c => `<div style="background:${c};" title="Color"></div>`).join('')}
+        </div>
+        <div style="font-size:10px; font-weight:bold; text-align:center; margin-top:4px;">
+          ${shortName(indX.titulo)} (X) ➔
+        </div>
+      </div>
+    </div>
+  `;
+
+  return ["case",
+    ["any", ["!", ["==", ["typeof", ["get", colX]], "number"]], ["!", ["==", ["typeof", ["get", colY]], "number"]]],
+    manifest.na_color,
+    ["<=", ["get", colX], tX[0]], 
+      ["case",
+         ["<=", ["get", colY], tY[0]], palette[0][0],
+         ["<=", ["get", colY], tY[1]], palette[1][0],
+         palette[2][0]
+      ],
+    ["<=", ["get", colX], tX[1]],
+      ["case",
+         ["<=", ["get", colY], tY[0]], palette[0][1],
+         ["<=", ["get", colY], tY[1]], palette[1][1],
+         palette[2][1]
+      ],
+      ["case",
+         ["<=", ["get", colY], tY[0]], palette[0][2],
+         ["<=", ["get", colY], tY[1]], palette[1][2],
+         palette[2][2]
+      ]
+  ];
 }
 
 // rampa blanco -> color base entre p5 y p95 de la capa o bucket breaks
@@ -396,7 +533,17 @@ function pintar() {
   if (!capaActiva) return;
   const ind = indicadorActual();
   const leg = $("leyenda"); leg.innerHTML = "";
-  const expr = colorPct(ind, leg);
+  
+  const modo = $("modo-analisis").value;
+  let expr;
+  
+  if (modo === "bivariado") {
+      const indY = indicadorYActual();
+      expr = colorBivariado(ind, indY, leg);
+  } else {
+      expr = colorPct(ind, leg);
+  }
+  
   map.setPaintProperty("capa-fill", "fill-color", expr);
   applyFilters();
   updateDashboard();
@@ -405,54 +552,127 @@ function pintar() {
 
 function updateDashboard() {
   if (!capaActiva) return;
-  const ind = indicadorActual();
-  const colId = getColId(ind);
-  const isRel = colId.startsWith("PROP_") || colId.startsWith("TASA_");
-  const fmt = (n) => (typeof n === "number" ? (isRel ? n.toFixed(1) + "%" : Math.round(n).toLocaleString("es-AR")) : "—");
+  const modo = $("modo-analisis").value;
+  const indX = indicadorActual();
+  const colX = getColId(indX);
+  const isRelX = colX.startsWith("PROP_") || colX.startsWith("TASA_");
+  const fmtX = (n) => (typeof n === "number" ? (isRelX ? n.toFixed(1) + "%" : Math.round(n).toLocaleString("es-AR")) : "—");
 
-  // Get visible features
   const features = map.queryRenderedFeatures({ layers: ["capa-fill"] });
-  
-  // Use a Set to avoid duplicates (queryRenderedFeatures returns duplicates if they cross tile boundaries)
   const unique = new Map();
   features.forEach(f => {
-    if (f.properties && typeof f.properties[colId] === "number") {
-      // Use id_dpto or nom as unique identifier depending on the layer
+    if (f.properties && typeof f.properties[colX] === "number") {
       const uid = f.properties.link_radio || f.properties.id_dpto || f.properties.nom;
       unique.set(uid, f.properties);
     }
   });
 
-  const vals = Array.from(unique.values()).map(p => p[colId]).filter(v => typeof v === "number" && isFinite(v));
-  if (vals.length === 0) {
-    $("dash-avg").textContent = "-";
-    $("dash-median").textContent = "-";
-    $("dash-top5").innerHTML = "";
-    $("dash-bottom5").innerHTML = "";
-    if (chartInstance) chartInstance.destroy();
-    return;
+  const props = Array.from(unique.values());
+
+  if (modo === "bivariado") {
+      const indY = indicadorYActual();
+      const colY = getColId(indY);
+      
+      const pairs = props.filter(p => typeof p[colY] === "number" && isFinite(p[colY]) && typeof p[colX] === "number" && isFinite(p[colX]));
+      
+      if (pairs.length === 0) {
+          $("dash-avg").textContent = "-";
+          $("dash-median").textContent = "-";
+          if (chartInstance) chartInstance.destroy();
+          return;
+      }
+
+      const xVals = pairs.map(p => p[colX]);
+      const yVals = pairs.map(p => p[colY]);
+      const corr = ss.sampleCorrelation(xVals, yVals);
+      
+      $("dash-avg").previousElementSibling.textContent = "Correlación (r)";
+      $("dash-median").previousElementSibling.textContent = "Fuerza";
+      
+      $("dash-avg").textContent = isNaN(corr) ? "-" : corr.toFixed(3);
+      let fuerza = "Nula";
+      if (!isNaN(corr)) {
+          if (Math.abs(corr) > 0.7) fuerza = "Fuerte";
+          else if (Math.abs(corr) > 0.4) fuerza = "Moderada";
+          else if (Math.abs(corr) > 0.2) fuerza = "Débil";
+      }
+      $("dash-median").textContent = isNaN(corr) ? "-" : `${fuerza} ${corr > 0 ? "(Positiva)" : (corr < 0 ? "(Negativa)" : "")}`;
+      
+      $("dash-lists-container").style.display = "none";
+      
+      renderScatterChart(pairs, colX, colY, indX.titulo, indY.titulo);
+  } else {
+      const vals = props.map(p => p[colX]).filter(v => typeof v === "number" && isFinite(v));
+      if (vals.length === 0) {
+        $("dash-avg").textContent = "-";
+        $("dash-median").textContent = "-";
+        $("dash-top5").innerHTML = "";
+        $("dash-bottom5").innerHTML = "";
+        if (chartInstance) chartInstance.destroy();
+        return;
+      }
+      
+      $("dash-avg").previousElementSibling.textContent = "Promedio (Visible)";
+      $("dash-median").previousElementSibling.textContent = "Mediana (Visible)";
+      
+      vals.sort((a,b) => a-b);
+      $("dash-avg").textContent = fmtX(ss.mean(vals));
+      $("dash-median").textContent = fmtX(ss.median(vals));
+      
+      $("dash-lists-container").style.display = "flex";
+      
+      const sortedProps = [...props].sort((a,b) => b[colX] - a[colX]);
+      const renderList = (items) => items.map(p => {
+        const label = (p.nom || "Radio").slice(0,25) + (p.nom?.length>25?"...":"");
+        return `<li><span title="${p.nom}">${label}</span>: <b>${fmtX(p[colX])}</b></li>`;
+      }).join("");
+
+      $("dash-top5").innerHTML = renderList(sortedProps.slice(0, 5));
+      $("dash-bottom5").innerHTML = renderList(sortedProps.slice(-5).reverse());
+      
+      renderChart(vals, indX.titulo + (isRelX ? " (%)" : " (Abs)"));
   }
+}
 
-  // Stats
-  vals.sort((a,b) => a-b);
-  const avg = ss.mean(vals);
-  const median = ss.median(vals);
-  $("dash-avg").textContent = fmt(avg);
-  $("dash-median").textContent = fmt(median);
-
-  // Top / Bottom
-  const sortedProps = Array.from(unique.values()).sort((a,b) => b[colId] - a[colId]);
+function renderScatterChart(pairs, colX, colY, labelX, labelY) {
+  const ctx = document.getElementById('chart-hist').getContext('2d');
+  if (chartInstance) chartInstance.destroy();
   
-  const renderList = (items) => items.map(p => {
-    const label = (p.nom || "Radio").slice(0,25) + (p.nom?.length>25?"...":"");
-    return `<li><span title="${p.nom}">${label}</span>: <b>${fmt(p[colId])}</b></li>`;
-  }).join("");
-
-  $("dash-top5").innerHTML = renderList(sortedProps.slice(0, 5));
-  $("dash-bottom5").innerHTML = renderList(sortedProps.slice(-5).reverse()); // Reverse to show the absolute minimums first
-
-  // Histogram Chart
-  renderChart(vals, ind.titulo + (isRel ? " (%)" : " (Abs)"));
+  const dataPoints = pairs.map(p => ({ x: p[colX], y: p[colY], nom: p.nom }));
+  
+  chartInstance = new Chart(ctx, {
+    type: 'scatter',
+    data: {
+      datasets: [{
+        label: 'Unidades',
+        data: dataPoints,
+        backgroundColor: '#be64ac88',
+        borderColor: '#be64ac',
+        borderWidth: 1,
+        pointRadius: 3,
+        pointHoverRadius: 6
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { 
+          legend: { display: false },
+          tooltip: {
+              callbacks: {
+                  label: (ctx) => {
+                      const d = ctx.raw;
+                      return `${d.nom || 'Área'}: (${d.x.toFixed(1)}, ${d.y.toFixed(1)})`;
+                  }
+              }
+          }
+      },
+      scales: {
+        x: { title: { display: true, text: 'Eje X', font: {size: 10} }, ticks: { font: { size: 9 } } },
+        y: { title: { display: true, text: 'Eje Y', font: {size: 10} }, ticks: { font: { size: 9 } } }
+      }
+    }
+  });
 }
 
 function renderChart(data, labelStr) {
@@ -559,6 +779,7 @@ function flyToDpto() {
 const tip = $("tip");
 function muestra(e) {
   const p = e.features[0].properties;
+  const modo = $("modo-analisis").value;
   const ind = indicadorActual();
   const colId = getColId(ind);
   const val = p[colId];
@@ -570,10 +791,29 @@ function muestra(e) {
   let html = `<b>${p.nom ?? "—"}</b><br>`;
   if (p.extra) html += `<span class="muted" style="color:#ccc">${p.extra}</span><br>`;
   html += `<hr style="margin:4px 0;border-color:#555">`;
-  html += `<b>${tipTitle} ${isRel ? "(%)" : "(Abs)"}:</b> ${val != null ? fmt(val) + (isRel ? "%" : "") : "sin dato"}<br>`;
-  
-  if (ind.id !== "pob_tot" && p.POB_TOT != null) {
-      html += `Población total: ${fmt(p.POB_TOT)}`;
+
+  if (modo === "bivariado") {
+      const indY = indicadorYActual();
+      const colY = getColId(indY);
+      const valY = p[colY];
+      const isRelY = colY.startsWith("PROP_");
+      const tipTitleY = (insightsData && insightsData[indY.id] && insightsData[indY.id].titulo) ? insightsData[indY.id].titulo : indY.titulo;
+
+      if (val != null && valY != null && window.lastTertiles) {
+          const tX = window.lastTertiles.tX;
+          const tY = window.lastTertiles.tY;
+          const qX = val <= tX[0] ? "Bajo" : (val <= tX[1] ? "Medio" : "Alto");
+          const qY = valY <= tY[0] ? "Bajo" : (valY <= tY[1] ? "Medio" : "Alto");
+          html += `<div style="text-align:center; background:#444; color:#fff; border-radius:4px; padding:2px; font-weight:bold; margin-bottom:6px;">Cuadrante Y-X: ${qY}-${qX}</div>`;
+      }
+      
+      html += `<b>X: ${tipTitle} ${isRel ? "(%)" : "(Abs)"}:</b> ${val != null ? fmt(val) + (isRel ? "%" : "") : "sin dato"}<br>`;
+      html += `<b>Y: ${tipTitleY} ${isRelY ? "(%)" : "(Abs)"}:</b> ${valY != null ? fmt(valY) + (isRelY ? "%" : "") : "sin dato"}<br>`;
+  } else {
+      html += `<b>${tipTitle} ${isRel ? "(%)" : "(Abs)"}:</b> ${val != null ? fmt(val) + (isRel ? "%" : "") : "sin dato"}<br>`;
+      if (ind.id !== "pob_tot" && p.POB_TOT != null) {
+          html += `Población total: ${fmt(p.POB_TOT)}`;
+      }
   }
 
   tip.style.display = "block";

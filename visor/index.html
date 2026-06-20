@@ -86,12 +86,18 @@
     <select id="indicador-y" style="width: 100%; margin-top: 4px;"></select>
   </div>
   
-  <div class="grupo" style="margin-top: 12px;">Clasificación Cartográfica</div>
+  <div class="grupo" style="margin-top: 12px; display: flex; align-items: center; justify-content: space-between;">
+    <div style="flex:1">Clasificación Cartográfica</div>
     <select id="clasificacion" style="flex:1">
       <option value="jenks">Cortes Naturales (Jenks)</option>
       <option value="cuantiles" selected>Cuantiles</option>
       <option value="continuo">Continuo</option>
     </select>
+  </div>
+  <div id="container-log" style="display:none; font-size: 11px; margin-top: 4px; align-items: center;">
+      <input type="checkbox" id="chk-log" style="margin:0 4px 0 0;" checked>
+      <label for="chk-log" style="color: #666;">Mitigar asimetría (Log1p)</label>
+  </div>
 
   <div class="grupo" style="margin-top: 12px;">Buscador de Jurisdicción</div>
   <input type="text" id="buscador-dpto" list="dptos-list" placeholder="Todo el país (escribí para buscar)" style="width: 100%; box-sizing: border-box; margin-top: 4px; padding: 4px 6px; font-size: 12px; border: 1px solid #ccc; border-radius: 4px;">
@@ -201,6 +207,7 @@ async function init() {
 
   $("indicador").onchange = () => { indicadorId = $("indicador").value; updateInsights(); pintar(); };
   $("clasificacion").onchange = pintar;
+  $("chk-log").onchange = pintar;
   $("modo-analisis").onchange = () => {
     const modo = $("modo-analisis").value;
     if (modo === "bivariado") {
@@ -371,6 +378,36 @@ function indicadorYActual() {
   return capaActiva.indicadores.find((i) => i.id === yId) || capaActiva.indicadores[0];
 }
 
+function calcularSesgo(vals) {
+  if (vals.length < 3) return 0;
+  const mean = ss.mean(vals);
+  const median = ss.median(vals);
+  const std = ss.sampleStandardDeviation(vals);
+  return std === 0 ? 0 : 3 * (mean - median) / std;
+}
+
+function isSignificant(r, n) {
+  if (n <= 2 || Math.abs(r) === 1) return true;
+  const t = r * Math.sqrt((n - 2) / (1 - r * r));
+  return Math.abs(t) >= 1.96; // Approx p < 0.05
+}
+
+function procesarDistribucion(rawVals, forceLog) {
+  const sesgo = calcularSesgo(rawVals);
+  const isSkewed = sesgo > 1.2 || forceLog;
+  
+  if (isSkewed) {
+      $("container-log").style.display = "flex";
+      const useLog = $("chk-log").checked;
+      if (useLog) {
+          return { vals: rawVals.map(v => Math.log1p(v)), useLog: true };
+      }
+  } else {
+      $("container-log").style.display = "none";
+  }
+  return { vals: rawVals, useLog: false };
+}
+
 function colorBivariado(indX, indY, leg) {
   const colX = getColId(indX);
   const colY = getColId(indY);
@@ -390,9 +427,9 @@ function colorBivariado(indX, indY, leg) {
   window.lastTertiles = { tX, tY };
 
   const palette = [
-    ["#e8e8e8", "#ace4e4", "#5ac8c8"], // Y1 (low)
-    ["#dfb0d6", "#a5add3", "#5698b9"], // Y2 (med)
-    ["#be64ac", "#8c62aa", "#3b4994"]  // Y3 (high)
+    ["#e8e8e8", "#ace4e4", "#5ac8c8"],
+    ["#dfb0d6", "#a5add3", "#5698b9"],
+    ["#be64ac", "#8c62aa", "#3b4994"]
   ];
 
   const shortName = (t) => t.split(' ')[0].substring(0,12);
@@ -449,9 +486,14 @@ function colorPct(ind, leg) {
     
   if (rawVals.length === 0) return manifest.na_color;
   
-  const vals = rawVals.sort((a, b) => a - b);
+  const { vals, useLog } = procesarDistribucion(rawVals);
   const isRel = colId.startsWith("PROP_");
-  const fmt = (v) => isRel ? v.toFixed(1) + "%" : Math.round(v).toLocaleString("es-AR");
+  const fmt = (v) => {
+      const realVal = useLog ? Math.expm1(v) : v;
+      return isRel ? realVal.toFixed(1) + "%" : Math.round(realVal).toLocaleString("es-AR");
+  };
+
+  const sortedVals = [...vals].sort((a, b) => a - b);
 
   if (clasif === "continuo") {
       let lo = vals[Math.floor(vals.length * 0.05)] ?? 0;
@@ -488,11 +530,11 @@ function colorPct(ind, leg) {
       
       cortes = Array.from(new Set(cortes)).sort((a,b) => a-b);
       
-      let html = "";
-      let prevVal = vals[0];
+      let html = useLog ? `<div class="muted" style="margin-bottom:4px">(T. Log1p Aplicada)</div>` : "";
+      let prevVal = sortedVals[0];
 
       if (cortes.length <= 1) {
-          leg.innerHTML = `<div class="leg"><span class="sw" style="background:${base}"></span>${fmt(prevVal)}</div>`;
+          leg.innerHTML = html + `<div class="leg"><span class="sw" style="background:${base}"></span>${fmt(prevVal)}</div>`;
           return ["case", ["==", ["typeof", ["get", colId]], "number"], base, manifest.na_color];
       }
 
@@ -504,10 +546,11 @@ function colorPct(ind, leg) {
       let expr = ["step", ["get", colId]];
       
       for (let i = 0; i < cortes.length; i++) {
+          const corteOriginal = useLog ? Math.expm1(cortes[i]) : cortes[i];
           if (i === 0) {
               expr.push(colores[i]);
           } else {
-              expr.push(cortes[i-1]);
+              expr.push(corteOriginal);
               expr.push(colores[i]);
           }
           html += `<div class="leg"><span class="sw" style="background:${colores[i]}"></span>${fmt(prevVal)} a ${fmt(cortes[i])}</div>`;
@@ -585,18 +628,24 @@ function updateDashboard() {
       const xVals = pairs.map(p => p[colX]);
       const yVals = pairs.map(p => p[colY]);
       const corr = ss.sampleCorrelation(xVals, yVals);
+      const significant = isSignificant(corr, pairs.length);
       
       $("dash-avg").previousElementSibling.textContent = "Correlación (r)";
-      $("dash-median").previousElementSibling.textContent = "Fuerza";
+      $("dash-median").previousElementSibling.textContent = "Significancia";
       
       $("dash-avg").textContent = isNaN(corr) ? "-" : corr.toFixed(3);
-      let fuerza = "Nula";
-      if (!isNaN(corr)) {
-          if (Math.abs(corr) > 0.7) fuerza = "Fuerte";
-          else if (Math.abs(corr) > 0.4) fuerza = "Moderada";
-          else if (Math.abs(corr) > 0.2) fuerza = "Débil";
+      
+      if (!significant) {
+          $("dash-median").innerHTML = `<span style="color:#d73027">Espuria (p>0.05)</span>`;
+      } else {
+          let fuerza = "Nula";
+          if (!isNaN(corr)) {
+              if (Math.abs(corr) > 0.7) fuerza = "Fuerte";
+              else if (Math.abs(corr) > 0.4) fuerza = "Moderada";
+              else if (Math.abs(corr) > 0.2) fuerza = "Débil";
+          }
+          $("dash-median").innerHTML = isNaN(corr) ? "-" : `<span style="color:#1a73e8">${fuerza}</span>`;
       }
-      $("dash-median").textContent = isNaN(corr) ? "-" : `${fuerza} ${corr > 0 ? "(Positiva)" : (corr < 0 ? "(Negativa)" : "")}`;
       
       $("dash-lists-container").style.display = "none";
       

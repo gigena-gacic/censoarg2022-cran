@@ -81,7 +81,7 @@ def exportar_capa(config):
     wide_facts = facts.pivot(index=config["join_facts"], columns="id_indicador", values="valor").reset_index()
     
     print("   Uniendo geometrías con métricas...")
-    gdf = gdf.merge(wide_facts, left_on=config["join_shp"], right_on=config["join_facts"], how="inner")
+    gdf = gdf.merge(wide_facts, left_on=config["join_shp"], right_on=config["join_facts"], how="left")
     
     # Simplificar topología para web
     print(f"   Simplificando geometría (tolerancia: {config['simplificacion']})...")

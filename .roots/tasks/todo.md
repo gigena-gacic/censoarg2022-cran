@@ -1,7 +1,33 @@
 # Pendientes (TODO)
 
 - [x] Evolucionar el visor a Herramienta de Gestión de Políticas Públicas (Buscador, Hotspots, Ficha Resumen).
+- [x] **Horizonte 2 (analítica)**: IVS (índice compuesto), percentil nacional y clusters Getis-Ord
+      (`scripts/05_analytics.py`) + toggle de clusters y ficha de posición relativa en el visor. (2026-06-20)
+## Roadmap "Inteligencia Territorial" (Horizonte 2+) — ver [design/horizonte-2-vision-y-roadmap.md](../design/horizonte-2-vision-y-roadmap.md)
+
+Producto: pasar de "pintar un dato" a "entender el territorio" (place-first). 3 lentes analíticas
+nuevas + integración con `urban-intel` vía H3. Orden de construcción recomendado:
+
+- [ ] **L1 — Tipologías Territoriales** (`06_tipologias.py` + UI): clustering no supervisado
+      (k-means/GMM) sobre los indicadores normalizados → 6-9 "tipos de territorio" caracterizados.
+      Base técnica de L2/L3 y el producto comercial más rápido (segmentación geodemográfica). ← ARRANCAR ACÁ
+- [ ] **L2 — Gemelos Estructurales** (frontend, k-NN client-side): clic → lugares más parecidos del
+      país. Reencuadrado como descriptivo/focalización, SIN promesa causal. El moat es enriquecer el
+      espacio de features (geovoto, PBG-NTL, accesibilidad).
+- [ ] **L3 — Fronteras Sociales** (`06_fronteras.py` + capa de líneas): *areal wombling* sobre el
+      grafo de adyacencia (`touches`) → bordes de máxima discontinuidad. Distinto de Gi*/LISA.
+- [ ] **Integración H3 + WorldPop**: interpolar radios→H3-8 (dasimétrica ponderada por raster
+      WorldPop, repartiendo absolutos y recomputando tasas) → join con `urban-intel`; reutilizar su
+      `engine/spatial.py` (Gi* por k-ring). Matriz necesidad × acceso.
+- [ ] **Módulo Trayectoria (Censo 2010)**: solo a nivel depto, indicadores curados. Radio-level
+      requiere interpolación areal (fase 2).
+
+- [ ] (Opcional, blindaje) Encadenar `05_analytics.py` al final de `generar_visor.py` para que la
+      capa analítica (IVS/clusters) no se pierda al regenerar el visor. Por ahora documentado como
+      dependencia de orden en el README (ver changelog 2026-06-20 "la capa analítica se pisa").
 - [ ] Revisar y depurar la lista de indicadores (Variables Base) para que sean altamente relevantes y comparables entre departamentos y regiones, armando perfiles municipales estandarizados.
+- [ ] (Horizonte 2, futuro) IVS configurable por el usuario (pesos en UI), índices temáticos
+      (educativo, habitacional, laboral) y comparación intercensal 2010 vs 2022.
 - [ ] Automatizar la subida de los archivos GeoParquet resultantes (en `03_geospatial/`) a una base de datos geoespacial en la nube (ej. PostGIS, bucket de AWS o Google Cloud Storage).
 
 ## Hallazgos de auditoría 2026-06-20 (ver `debug/auditoria-2026-06-20.md`)

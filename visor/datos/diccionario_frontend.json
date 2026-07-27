@@ -242,5 +242,13 @@
   "hog_propietario": {
     "titulo": "Hogares Propietarios",
     "descripcion": "Cantidad de hogares en vivienda propia (régimen de tenencia 'Propia', H22). Valor absoluto."
+  },
+  "ivs": {
+    "titulo": "Índice de Vulnerabilidad Social (IVS)",
+    "descripcion": "Índice compuesto (0 a 100) que resume la vulnerabilidad social de la unidad combinando NBI, privación material (IPMH), hacinamiento, vivienda precaria, falta de cobertura de salud, informalidad laboral y déficit de agua y cloaca. Cada componente se normaliza por su rango percentil y se promedia con pesos iguales. Valores más altos indican mayor vulnerabilidad relativa."
+  },
+  "ivs_pctl": {
+    "titulo": "Percentil de Vulnerabilidad (Nacional)",
+    "descripcion": "Posición relativa de la unidad en la distribución nacional del IVS (0 a 100). Un valor de 90 indica que la unidad es más vulnerable que el 90% del país."
   }
 }

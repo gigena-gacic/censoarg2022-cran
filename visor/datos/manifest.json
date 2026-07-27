@@ -316,8 +316,27 @@
           "rel": "PROP_IPMH_DEP",
           "id": "prop_ipmh_dep",
           "titulo": "Prop Ipmh Dep"
+        },
+        {
+          "id": "ivs",
+          "rel": "IVS",
+          "titulo": "Índice de Vulnerabilidad Social"
+        },
+        {
+          "id": "ivs_pctl",
+          "rel": "IVS_PCTL",
+          "titulo": "Percentil de Vulnerabilidad (Nacional)"
         }
-      ]
+      ],
+      "clusters_ivs": {
+        "H": 19,
+        "HH": 43,
+        "HHH": 87,
+        "L": 8,
+        "LL": 46,
+        "LLL": 114,
+        "NS": 197
+      }
     },
     {
       "id": "radios",
@@ -634,8 +653,37 @@
           "rel": "PROP_IPMH_DEP",
           "id": "prop_ipmh_dep",
           "titulo": "Prop Ipmh Dep"
+        },
+        {
+          "id": "ivs",
+          "rel": "IVS",
+          "titulo": "Índice de Vulnerabilidad Social"
+        },
+        {
+          "id": "ivs_pctl",
+          "rel": "IVS_PCTL",
+          "titulo": "Percentil de Vulnerabilidad (Nacional)"
         }
-      ]
+      ],
+      "clusters_ivs": {
+        "H": 2132,
+        "HH": 4254,
+        "HHH": 11488,
+        "L": 2286,
+        "LL": 4242,
+        "LLL": 12967,
+        "NS": 28978
+      }
     }
+  ],
+  "gi_categorias": [
+    "HHH",
+    "HH",
+    "H",
+    "NS",
+    "L",
+    "LL",
+    "LLL",
+    "ND"
   ]
 }

@@ -59,10 +59,34 @@ Sincroniza las tablas de hechos a **Supabase / PostgreSQL** (vía la extensión 
 ### Validación
 `scripts/validate_results.py` — verifica conteos de unidades, rango 0–100 de los indicadores relativos y totales base (`POB_TOT`, `HOG_TOT`, `VIV_TOT`) sobre las tablas de hechos.
 
+### Capa analítica (Índice de Vulnerabilidad y clusters espaciales)
+`scripts/05_analytics.py`
+Post-procesa los GeoJSON del visor y agrega análisis de segundo orden, con metodología
+consistente con el proyecto `urban-intel`:
+
+> ⚠️ **Orden obligatorio:** `05_analytics.py` se monta *sobre* los GeoJSON que produce
+> `generar_visor.py` (les inyecta `IVS`, `IVS_PCTL`, `GI_CAT`, `GI_Z`). Por lo tanto, **cada
+> vez que se vuelva a correr `generar_visor.py` hay que correr `05_analytics.py` inmediatamente
+> después**, o los datos quedan sin la capa analítica (el IVS y el toggle de clusters dejan de
+> aparecer en el visor). El script es idempotente, así que repetirlo no duplica nada.
+
+-   **IVS — Índice de Vulnerabilidad Social** (0-100): índice compuesto que combina NBI,
+    privación material (IPMH), hacinamiento, vivienda precaria, falta de cobertura de salud,
+    informalidad laboral y déficit de agua/cloaca. Cada componente se normaliza por **rango
+    percentil** (robusto a sesgo/outliers y a unidades dispares) y se promedia ponderado.
+-   **IVS_PCTL**: percentil nacional del IVS (posición relativa de la unidad).
+-   **Getis-Ord Gi***: autocorrelación espacial del IVS (pesos por k=8 vecinos más cercanos,
+    z-score analítico) que detecta **clusters** hot-spot / cold-spot significativos
+    (taxonomía HH/HHH/LL/LLL/NS). Los resultados se inyectan en las propiedades del GeoJSON
+    y los indicadores se registran en `manifest.json`.
+
 ## 🗺️ Herramienta de Visualización (SPA)
 `visor/index.html` — visor geoespacial de políticas públicas basado en **MapLibre GL JS 4.7+**, `simple-statistics`, Turf.js y Chart.js, sin backend. Características:
 - **Buscador de Jurisdicción** con cálculo de bounding box dinámico (`FlyTo` + enmascaramiento del resto del país).
-- **Modo Bivariado** (matriz 3×3 de terciles, scatter plot y correlación de Pearson con test de significancia).
+- **Índice de Vulnerabilidad Social (IVS)** y su percentil nacional como indicadores seleccionables.
+- **Clusters de vulnerabilidad (Getis-Ord Gi*)**: capa que colorea hot-spots / cold-spots con su leyenda y resumen en el dashboard.
+- **Ficha de posición relativa (clic)**: al clickear una unidad muestra su percentil respecto de las unidades visibles + su IVS y categoría de cluster.
+- **Modo Bivariado** (matriz 3×3 de terciles, scatter plot y correlación de Pearson con test t de significancia).
 - **Hotspots por Burbujas Proporcionales** (centroides vía Turf).
 - **Clasificación** Jenks / Cuantiles / Continuo y mitigación de asimetría (Log1p).
 - **Dashboard Ejecutivo** con histograma, top/bottom 5 y metadatos del indicador.
@@ -98,6 +122,10 @@ python scripts/04_build_duckdb.py
 
 # 6. Generar los JSON del visor local
 python scripts/generar_visor.py
+
+# 6b. Capa analítica: Índice de Vulnerabilidad Social + clusters Getis-Ord
+#     SIEMPRE después de generar_visor.py (regenerar el paso 6 borra esta capa).
+python scripts/05_analytics.py
 
 # 7. (opcional) Validar y/o subir a Supabase
 python scripts/validate_results.py

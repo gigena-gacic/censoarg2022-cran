@@ -1,5 +1,66 @@
 # Changelog y Notas de Sesión
 
+## [2026-06-20] - Visión de producto "Inteligencia Territorial" + plan de integración con urban-intel
+
+Sesión de estrategia. Se definió la dirección superadora del producto y se documentó en
+[design/horizonte-2-vision-y-roadmap.md](../design/horizonte-2-vision-y-roadmap.md) (nuevo doc de
+diseño). Roadmap cargado en [tasks/todo.md](../tasks/todo.md).
+
+- **Tesis:** pasar de "pintar un dato sobre el mapa" (lo que hace todo visor de censo) a un sistema
+  **place-first / structure-aware**: qué tipo de lugar es cada radio, a qué se parece, dónde están
+  las costuras sociales. Tres lentes nuevas, todas offline sobre `05_analytics.py`.
+- **L1 Tipologías** (segmentación geodemográfica, k-means/GMM), **L2 Gemelos estructurales** (k-NN,
+  reencuadrado SIN promesa causal por variables omitidas/falta de panel), **L3 Fronteras** (areal
+  *wombling* — explícitamente distinto del Gi*/LISA: vive en la arista, no en el nodo).
+- **Comercial:** beachhead privado (real estate→L3, retail/banca/FMCG→L1, campañas→geovoto), no
+  sector público al inicio. El censo solo es flojo en ingreso → PBG-NTL. El moat es enriquecer el
+  espacio de features.
+- **Integración urban-intel (exploración leída):** H3 res 8 + Kontur; su `engine/spatial.py` hace
+  Gi* por k-ring (taxonomía idéntica) → reutilizable. Plan: interpolar radios→H3 con **WorldPop**
+  (dasimétrica, repartiendo absolutos y recomputando tasas; decisión del usuario), join sobre
+  `h3_id`, matriz necesidad×acceso. urban-intel aporta las variables omitidas que arreglan L2.
+- **Censo 2010 (trayectoria):** vale la pena solo a nivel depto (radios no estables entre censos).
+
+## [2026-06-20] - Fix: la capa analítica se pisa al regenerar el visor
+
+Síntoma reportado: ni el IVS/IVS_PCTL ni los clusters Getis-Ord aparecían en el visor.
+Causa raíz: `generar_visor.py` se volvió a correr después de `05_analytics.py`, regenerando los
+GeoJSON (y el `manifest.json`) limpios y borrando las columnas analíticas (`IVS`, `IVS_PCTL`,
+`GI_CAT`, `GI_Z`). Los conteos lo delataban: el visor tenía 515 deptos / 66.502 radios mientras
+que el último run analítico había sido sobre 514 / 66.347.
+
+Solución: se volvió a correr `python scripts/05_analytics.py` (idempotente). Reinyecta las columnas,
+re-registra `ivs`/`ivs_pctl` en `manifest.indicadores`, `clusters_ivs` por capa y `gi_categorias`
+(raíz). El frontend ya estaba correcto; solo faltaba el dato. (Recordar Ctrl+F5 por el caché del browser.)
+
+**Dependencia de orden documentada** (README): `05_analytics.py` SIEMPRE corre inmediatamente después
+de `generar_visor.py`. Pendiente opcional: encadenar la llamada al final de `generar_visor.py` para blindar.
+
+## [2026-06-20] - Horizonte 2: capa analítica (IVS + clusters Getis-Ord)
+
+Se implementó el "Horizonte 2" (de visor a herramienta analítica) tomando la metodología de
+`C:/Users/jmeco/Dev/urban-intel` (índice compuesto normalizado + Getis-Ord Gi*) y la UX de
+`C:/Users/jmeco/Dev/trade-flows` (percentil relativo de la unidad, tooltips ejecutivos).
+Consistente con la arquitectura estática del proyecto: NO se agregó backend pesado (FastAPI/H3/
+networkx); se resolvió como un paso offline que post-procesa los JSON del visor.
+
+**Nuevo script `scripts/05_analytics.py`** (se corre después de `generar_visor.py`):
+- **IVS (Índice de Vulnerabilidad Social, 0-100)**: compuesto de 8 componentes (NBI, IPMH,
+  hacinamiento, viv. precaria, sin salud, informalidad, déficit de agua y cloaca) normalizados
+  por rango percentil y promediados con pesos configurables (`IVS_COMPONENTES`).
+- **IVS_PCTL**: percentil nacional del IVS.
+- **Getis-Ord Gi***: clusters espaciales del IVS con pesos KNN (k=8, scipy.cKDTree) y z-score
+  analítico; taxonomía HH/HHH/LL/LLL/NS (igual que urban-intel). Inyecta GI_CAT/GI_Z en el GeoJSON.
+- Registra los indicadores en `manifest.json` y descripciones en `diccionario_frontend.json` (idempotente).
+- Resultados: 514 deptos / 66.347 radios con IVS; 130/15.742 hot-spots, 160/17.209 cold-spots.
+
+**Frontend (`visor/index.html`):**
+- IVS e IVS_PCTL como indicadores seleccionables; helper `sufijo()` para formatear índices (pts/°) sin "%".
+- **Toggle "Clusters de vulnerabilidad (Gi*)"**: recolorea por GI_CAT con leyenda y resumen (hot/cold) en el dashboard (`renderClusterChart`).
+- **Clic en unidad**: ficha de posición relativa (percentil respecto de lo visible) + IVS + categoría de cluster.
+
+**Dependencias:** se agregaron numpy, scipy, shapely a `requirements.txt` (ya estaban en el `.venv`).
+
 ## [2026-06-20] - Resolución de hallazgos de auditoría (críticos + medios)
 
 Se aplicaron los fixes de la auditoría. Detalle de estado en [tasks/todo.md](../tasks/todo.md).

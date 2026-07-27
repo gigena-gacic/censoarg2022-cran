@@ -110,12 +110,19 @@
     </div>
   </div>
 
+  <div id="container-cluster" style="margin-top:10px;">
+    <label style="display:flex; align-items:center; cursor:pointer; font-weight:600;" title="Resalta agrupamientos espaciales estadísticamente significativos de alta (hot-spot) o baja (cold-spot) vulnerabilidad social, según el estadístico Getis-Ord Gi* (k=8 vecinos).">
+      <input type="checkbox" id="chk-cluster" style="margin:0 6px 0 0;">
+      Clusters de vulnerabilidad (Gi*)
+    </label>
+  </div>
+
   <div id="leyenda" style="margin-top:8px"></div>
   <div id="estado"></div>
   <div id="meta" class="muted"></div>
   <div id="nota" class="muted"></div>
   <hr>
-  <div class="muted">Desarrollado en Maplibre GL JS.<br>Cálculo de quintiles en GPU (percentil 5 al 95).<br>Gris claro = sin dato o NA.</div>
+  <div class="muted">Desarrollado en Maplibre GL JS.<br>Clasificación Jenks/Cuantiles (simple-statistics).<br>Gris claro = sin dato o NA.</div>
 </div>
 
 <!-- DASHBOARD EJECUTIVO -->
@@ -227,6 +234,16 @@ async function init() {
     pintar();
   };
   $("indicador-y").onchange = () => { updateInsights(); pintar(); };
+
+  $("chk-cluster").onchange = () => {
+    modoCluster = $("chk-cluster").checked;
+    // El modo cluster reemplaza la coropleta; deshabilitar controles que no aplican.
+    const off = modoCluster ? "0.4" : "1";
+    ["indicador", "indicador-y", "clasificacion", "modo-analisis"].forEach((id) => {
+      $(id).disabled = modoCluster; $(id).style.opacity = off;
+    });
+    pintar();
+  };
 
   $("buscador-dpto").onchange = () => { applyFilters(); flyToDpto(); };
   $("hotspot-var").onchange = applyFilters;
@@ -371,7 +388,36 @@ function getColId(ind) {
 }
 
 function esRelativo(colId) {
-  return colId.startsWith("PROP_") || colId.startsWith("TASA_");
+  return colId.startsWith("PROP_") || colId.startsWith("TASA_") ||
+         colId === "IVS" || colId === "IVS_PCTL";
+}
+
+// Sufijo de unidad para mostrar junto al valor.
+function sufijo(colId) {
+  if (colId === "IVS") return " pts";
+  if (colId === "IVS_PCTL") return "°";
+  if (colId.startsWith("PROP_") || colId.startsWith("TASA_")) return "%";
+  return "";
+}
+
+// --- Clusters espaciales (Getis-Ord Gi* sobre el IVS) ---
+let modoCluster = false;
+const GI_COLORS = {
+  HHH: "#a50f15", HH: "#de2d26", H: "#fc9272",
+  NS: "#eeeeee",
+  L: "#9ecae1", LL: "#3182bd", LLL: "#08519c",
+  ND: "#d9d9d9"
+};
+const GI_LABELS = {
+  HHH: "Hot-spot (99%)", HH: "Hot-spot (95%)", H: "Hot-spot (90%)",
+  NS: "No significativo",
+  L: "Cold-spot (90%)", LL: "Cold-spot (95%)", LLL: "Cold-spot (99%)",
+  ND: "Sin dato"
+};
+
+function tieneCluster() {
+  return capaActiva && cache[capaActiva.id] &&
+    cache[capaActiva.id].features.some(f => f.properties && f.properties.GI_CAT && f.properties.GI_CAT !== "ND");
 }
 
 function indicadorActual() {
@@ -512,7 +558,7 @@ function colorPct(ind, leg) {
   const isRel = esRelativo(colId);
   const fmt = (v) => {
       const realVal = useLog ? Math.expm1(v) : v;
-      return isRel ? realVal.toFixed(1) + "%" : Math.round(realVal).toLocaleString("es-AR");
+      return isRel ? realVal.toFixed(1) + sufijo(colId) : Math.round(realVal).toLocaleString("es-AR");
   };
 
   const sortedVals = [...vals].sort((a, b) => a - b);
@@ -594,21 +640,36 @@ function mezclar(hex, t) { // hex hacia blanco con factor (1-t)
   return "#" + [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => mix(v).toString(16).padStart(2, "0")).join("");
 }
 
+function colorCluster(leg) {
+  const expr = ["match", ["get", "GI_CAT"]];
+  ["HHH", "HH", "H", "NS", "L", "LL", "LLL"].forEach((c) => { expr.push(c, GI_COLORS[c]); });
+  expr.push(GI_COLORS.ND); // default (ND / sin dato)
+
+  leg.innerHTML = `<div class="muted" style="margin-bottom:4px">Clusters de vulnerabilidad (Gi* sobre IVS)</div>` +
+    ["HHH", "HH", "H", "NS", "L", "LL", "LLL"].map((c) =>
+      `<div class="leg"><span class="sw" style="background:${GI_COLORS[c]}"></span>${GI_LABELS[c]}</div>`
+    ).join("") +
+    `<div class="leg"><span class="sw" style="background:${GI_COLORS.ND}"></span><span class="muted">sin dato</span></div>`;
+  return expr;
+}
+
 function pintar() {
   if (!capaActiva) return;
   const ind = indicadorActual();
   const leg = $("leyenda"); leg.innerHTML = "";
-  
+
   const modo = $("modo-analisis").value;
   let expr;
-  
-  if (modo === "bivariado") {
+
+  if (modoCluster && tieneCluster()) {
+      expr = colorCluster(leg);
+  } else if (modo === "bivariado") {
       const indY = indicadorYActual();
       expr = colorBivariado(ind, indY, leg);
   } else {
       expr = colorPct(ind, leg);
   }
-  
+
   map.setPaintProperty("capa-fill", "fill-color", expr);
   applyFilters();
   updateDashboard();
@@ -621,7 +682,7 @@ function updateDashboard() {
   const indX = indicadorActual();
   const colX = getColId(indX);
   const isRelX = esRelativo(colX);
-  const fmtX = (n) => (typeof n === "number" ? (isRelX ? n.toFixed(1) + "%" : Math.round(n).toLocaleString("es-AR")) : "—");
+  const fmtX = (n) => (typeof n === "number" ? (isRelX ? n.toFixed(1) + sufijo(colX) : Math.round(n).toLocaleString("es-AR")) : "—");
 
   const features = map.queryRenderedFeatures({ layers: ["capa-fill"] });
   const unique = new Map();
@@ -633,6 +694,32 @@ function updateDashboard() {
   });
 
   const props = Array.from(unique.values());
+
+  // Restaurar color de las cajas (el modo cluster las tiñe).
+  $("dash-avg").style.color = "";
+  $("dash-median").style.color = "";
+
+  if (modoCluster) {
+      const uniq = new Map();
+      features.forEach(f => {
+        if (f.properties && f.properties.GI_CAT) {
+          const uid = f.properties.link_radio || f.properties.id_dpto || f.properties.nom;
+          uniq.set(uid, f.properties.GI_CAT);
+        }
+      });
+      const cats = Array.from(uniq.values());
+      const hot = cats.filter(c => c === "HH" || c === "HHH").length;
+      const cold = cats.filter(c => c === "LL" || c === "LLL").length;
+      $("dash-avg").previousElementSibling.textContent = "Hot-spots (95%+)";
+      $("dash-median").previousElementSibling.textContent = "Cold-spots (95%+)";
+      $("dash-avg").textContent = hot.toLocaleString("es-AR");
+      $("dash-avg").style.color = "#de2d26";
+      $("dash-median").textContent = cold.toLocaleString("es-AR");
+      $("dash-median").style.color = "#3182bd";
+      $("dash-lists-container").style.display = "none";
+      renderClusterChart(cats);
+      return;
+  }
 
   if (modo === "bivariado") {
       const indY = indicadorYActual();
@@ -703,6 +790,36 @@ function updateDashboard() {
       
       renderChart(vals, indX.titulo + (isRelX ? " (%)" : " (Abs)"));
   }
+}
+
+function renderClusterChart(cats) {
+  const ctx = document.getElementById('chart-hist').getContext('2d');
+  if (chartInstance) chartInstance.destroy();
+  const orden = ["HHH", "HH", "H", "NS", "L", "LL", "LLL"];
+  const counts = orden.map(c => cats.filter(x => x === c).length);
+  chartInstance = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: orden,
+      datasets: [{
+        label: 'Unidades',
+        data: counts,
+        backgroundColor: orden.map(c => GI_COLORS[c]),
+        borderWidth: 0
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { title: (it) => GI_LABELS[it[0].label] || it[0].label } }
+      },
+      scales: {
+        x: { ticks: { font: { size: 9 } } },
+        y: { beginAtZero: true, ticks: { font: { size: 9 } } }
+      }
+    }
+  });
 }
 
 function renderScatterChart(pairs, colX, colY, labelX, labelY) {
@@ -878,10 +995,10 @@ function muestra(e) {
           html += `<div style="text-align:center; background:#444; color:#fff; border-radius:4px; padding:2px; font-weight:bold; margin-bottom:6px;">Cuadrante Y-X: ${qY}-${qX}</div>`;
       }
       
-      html += `<b>X: ${tipTitle} ${isRel ? "(%)" : "(Abs)"}:</b> ${val != null ? fmt(val) + (isRel ? "%" : "") : "sin dato"}<br>`;
-      html += `<b>Y: ${tipTitleY} ${isRelY ? "(%)" : "(Abs)"}:</b> ${valY != null ? fmt(valY) + (isRelY ? "%" : "") : "sin dato"}<br>`;
+      html += `<b>X: ${tipTitle}:</b> ${val != null ? fmt(val) + sufijo(colId) : "sin dato"}<br>`;
+      html += `<b>Y: ${tipTitleY}:</b> ${valY != null ? fmt(valY) + sufijo(colY) : "sin dato"}<br>`;
   } else {
-      html += `<b>${tipTitle} ${isRel ? "(%)" : "(Abs)"}:</b> ${val != null ? fmt(val) + (isRel ? "%" : "") : "sin dato"}<br>`;
+      html += `<b>${tipTitle}:</b> ${val != null ? fmt(val) + sufijo(colId) : "sin dato"}<br>`;
       if (ind.id !== "pob_tot" && p.POB_TOT != null) {
           html += `Población total: ${fmt(p.POB_TOT)}`;
       }
@@ -895,7 +1012,47 @@ function muestra(e) {
 map.on("mousemove", "capa-fill", muestra);
 map.on("mouseleave", "capa-fill", () => (tip.style.display = "none"));
 
-// Ficha Resumen Click -> Reemplazado por Dashboard interactivo
+// ---------- click: ficha de posición relativa (buscador inverso) ----------
+map.on("click", "capa-fill", (e) => {
+  if (!capaActiva) return;
+  const p = e.features[0].properties;
+  const ind = indicadorActual();
+  const colId = modoCluster ? "IVS" : getColId(ind);
+  const val = p[colId];
+  const titulo = modoCluster
+    ? "Índice de Vulnerabilidad Social"
+    : ((insightsData && insightsData[ind.id] && insightsData[ind.id].titulo) || ind.titulo);
+  const box = $("dash-insights");
+  if (typeof val !== "number" || !isFinite(val)) {
+    box.innerHTML = `<b>${p.nom || "Unidad"}</b>: sin dato para este indicador.`;
+    return;
+  }
+  // Percentil dentro de las unidades visibles en pantalla.
+  const feats = map.queryRenderedFeatures({ layers: ["capa-fill"] });
+  const uniq = new Map();
+  feats.forEach(f => {
+    if (f.properties && typeof f.properties[colId] === "number" && isFinite(f.properties[colId])) {
+      uniq.set(f.properties.link_radio || f.properties.id_dpto || f.properties.nom, f.properties[colId]);
+    }
+  });
+  const vals = Array.from(uniq.values());
+  const n = vals.length;
+  const below = vals.filter(v => v < val).length;
+  const pctl = n > 1 ? Math.round(below / (n - 1) * 100) : 50;
+  const posicion = pctl >= 50
+    ? `por encima del ${pctl}% de las unidades visibles`
+    : `por debajo del ${100 - pctl}% de las unidades visibles`;
+  const fmtv = esRelativo(colId) ? val.toFixed(1) + sufijo(colId) : Math.round(val).toLocaleString("es-AR");
+  let extra = [];
+  if (typeof p.IVS === "number") extra.push(`IVS <b>${p.IVS.toFixed(1)} pts</b>`);
+  if (p.GI_CAT && p.GI_CAT !== "ND" && p.GI_CAT !== "NS") extra.push(`Cluster: <b>${GI_LABELS[p.GI_CAT]}</b>`);
+  box.innerHTML =
+    `<b>${p.nom || "Unidad"}</b>` +
+    (p.extra ? ` <span class="muted">· ${p.extra}</span>` : "") +
+    `<br>${titulo}: <b>${fmtv}</b> — percentil <b>${pctl}</b> (${posicion}).` +
+    (extra.length ? `<br><span class="muted">${extra.join(" · ")}</span>` : "");
+});
+
 map.on("mouseenter", "capa-fill", () => map.getCanvas().style.cursor = 'pointer');
 map.on("mouseleave", "capa-fill", () => map.getCanvas().style.cursor = '');
 
